@@ -1,0 +1,64 @@
+import mongoose from "mongoose";
+
+
+const purchaseItemSchema = new mongoose.Schema(
+  {
+    productCode: String,          // PRO CODE
+    productName: String,          // MED NAME
+    hsn: String,                  // HSN
+    category: String,             // CATEGORY
+
+    batchNumber: String,          // BATCH NO
+    expiryDate: Date,             // EXP DATE
+
+    qty: Number,                  // QTY
+    free: Number,                 // FREE
+    unit: String,                 // UNIT
+    totalQty: Number,             // T.QTY
+
+    purchasePrice: Number,        // S.RATE
+    mrp: Number,                  // MRP
+    discount: Number,             // DIS %
+    gstPercent: Number,           // GST %
+
+    totalAmount: Number,          // AMOUNT
+  },
+  { _id: false }
+);
+
+
+const purchaseSchema = new mongoose.Schema(
+  {
+    /* 🔹 PURCHASE ID */
+    purchaseOrderNo: {
+      type: String,
+      unique: true,
+      required: true,
+    },
+
+    /* 🔹 SUPPLIER */
+    supplier: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Supplier",
+      required: true,
+    },
+
+    supplierCode: String,
+    supplierName: String,
+    supplierPhone: String,
+
+    /* 🔹 INVOICE */
+    invoiceNumber: String,
+    invoiceDate: Date,
+    deliveryDate: Date,
+
+    /* 🔹 ITEMS */
+    items: [purchaseItemSchema],
+
+    /* 🔹 AMOUNT */
+
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model("Purchase", purchaseSchema);
