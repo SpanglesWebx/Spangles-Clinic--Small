@@ -63,41 +63,42 @@ export const createPatient = async (req, res) => {
       slot,
       discretion,
       reason,
+      age: ageFromFrontend, // Extract age if sent
     } = req.body;
-
 
     // compute age at save time (keeps list snappy)
     const birth = new Date(dob);
     const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
+    let calculatedAge = today.getFullYear() - birth.getFullYear();
     const m = today.getMonth() - birth.getMonth();
-    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+    if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) calculatedAge--;
 
-const p = await Patient.create({
-  status,
-  patientId,
-  patientName,
-  dob: birth,
-  age,
-  gender,
-  bloodGroup,
-  maritalStatus,
-  mobile,
-  email,
-  address,
-  patientType,
-  doctorId,
-  doctorName,
-  doctorPhoto,
-  department,
-  appointmentDate,
-  slot,
-  
-  reason: reason || [],   // ⭐ MUST BE HERE ⭐
-  
-  lastVisit: appointmentDate,
-  discretion,
-});
+    // Use calculated age, or parse frontend age if calculation fails (unlikely)
+    const finalAge = calculatedAge >= 0 ? calculatedAge : parseInt(ageFromFrontend) || 0;
+
+    const p = await Patient.create({
+      status,
+      patientId,
+      patientName,
+      dob: birth,
+      age: finalAge,
+      gender,
+      bloodGroup,
+      maritalStatus,
+      mobile,
+      email,
+      address,
+      patientType,
+      doctorId,
+      doctorName,
+      doctorPhoto,
+      department,
+      appointmentDate,
+      slot,
+      reason: reason || [],
+      lastVisit: appointmentDate,
+      discretion,
+    });
 
 
 
@@ -157,7 +158,23 @@ export const getPatient = async (req, res) => {
 
 export const updatePatient = async (req, res) => {
   try {
-    const p = await Patient.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    const { dob, age: ageFromFrontend } = req.body;
+    let updateData = { ...req.body };
+
+    if (dob) {
+      const birth = new Date(dob);
+      const today = new Date();
+      let age = today.getFullYear() - birth.getFullYear();
+      const m = today.getMonth() - birth.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+      updateData.age = age;
+      updateData.dob = birth;
+    } else if (ageFromFrontend) {
+      // If no dob but age provided, ensure it's a number
+      updateData.age = parseInt(ageFromFrontend) || 0;
+    }
+
+    const p = await Patient.findByIdAndUpdate(req.params.id, updateData, { new: true });
     if (!p) return res.status(404).json({ message: "Not found" });
 
     // ⭐ NEW: UPDATE all appointments for this patient
