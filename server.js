@@ -17,6 +17,7 @@ import stockMasterRoutes from "./routes/stockMasterRoutes.js";
 import nonBillStockRoutes from "./routes/nonBillStockRoutes.js";
 import supplierRoutes from "./routes/supplierRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
+import saleBillRoutes from "./routes/saleBillRoutes.js";
 
 import roomRoutes from "./routes/roomRoutes.js";
 import nurseDesignationRoutes from "./routes/nurseDesignationRoutes.js";
@@ -73,15 +74,23 @@ app.use("/api/stock-master", stockMasterRoutes);
 app.use("/api/non-bill-stocks", nonBillStockRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);
+app.use("/api/sale-bills", saleBillRoutes);
 app.use("/api/rooms", roomRoutes);
 app.post("/api/allocate", (req, res) => res.redirect(307, "/api/rooms/allocate"));
 app.post("/api/vacate", (req, res) => res.redirect(307, "/api/rooms/vacate"));
 app.post("/api/status", (req, res) => res.redirect(307, "/api/rooms/status"));
 app.post("/api/update-occupancy", (req, res) => res.redirect(307, "/api/rooms/update-occupancy"));
 
-
-
 app.use("/api/nurse-designations", nurseDesignationRoutes);
 app.use("/api/nurse-departments", nurseDepartmentRoutes);
+
+// Global Error Handler
+app.use((err, req, res, next) => {
+  console.error("Global Error Handler caught:", err);
+  res.status(err.status || 500).json({
+    message: err.message || "Internal Server Error",
+    error: process.env.NODE_ENV === "development" ? err : {}
+  });
+});
 
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));

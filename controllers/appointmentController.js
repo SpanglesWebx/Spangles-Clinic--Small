@@ -95,34 +95,38 @@ export const createAppointment = async (req, res) => {
 };
 
 export const listAppointments = async (req, res) => {
-  const sort = req.query.sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
+  try {
+    const sort = req.query.sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
 
-  const filter = {};
-  if (req.query.patientType) {
-    filter["patient.patientType"] = req.query.patientType;
-    // Only show patients who have actual clinical records (Diagnosis, Lab, or Prescription)
-    filter.$or = [
-      { diagnosis: { $exists: true, $not: { $size: 0 } } },
-      { labTests: { $exists: true, $not: { $size: 0 } } },
-      { prescriptions: { $exists: true, $not: { $size: 0 } } }
-    ];
-  }
-
-  // If date query provided, filter by that date
-  if (req.query.date) {
-    try {
-      const dateStr = req.query.date; // expected YYYY-MM-DD
-      const { start, end } = dateRangeForDay(dateStr);
-      filter.appointmentDate = { $gte: start, $lte: end };
-      const list = await Appointment.find(filter).sort(sort);
-      return res.json(list);
-    } catch (e) {
-      return res.status(400).json({ message: "Invalid date" });
+    const filter = {};
+    if (req.query.patientType) {
+      filter["patient.patientType"] = req.query.patientType;
+      // Only show patients who have actual clinical records (Diagnosis, Lab, or Prescription)
+      filter.$or = [
+        { diagnosis: { $exists: true, $not: { $size: 0 } } },
+        { labTests: { $exists: true, $not: { $size: 0 } } },
+        { prescriptions: { $exists: true, $not: { $size: 0 } } }
+      ];
     }
-  }
 
-  const list = await Appointment.find(filter).sort(sort);
-  res.json(list);
+    // If date query provided, filter by that date
+    if (req.query.date) {
+      try {
+        const dateStr = req.query.date; // expected YYYY-MM-DD
+        const { start, end } = dateRangeForDay(dateStr);
+        filter.appointmentDate = { $gte: start, $lte: end };
+        const list = await Appointment.find(filter).sort(sort);
+        return res.json(list);
+      } catch (e) {
+        return res.status(400).json({ message: "Invalid date" });
+      }
+    }
+
+    const list = await Appointment.find(filter).sort(sort);
+    res.json(list);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
 };
 
 export const getCounts = async (req, res) => {
@@ -145,9 +149,13 @@ export const getCounts = async (req, res) => {
 };
 
 export const getAppointment = async (req, res) => {
-  const a = await Appointment.findById(req.params.id);
-  if (!a) return res.status(404).json({ message: "Not found" });
-  res.json(a);
+  try {
+    const a = await Appointment.findById(req.params.id);
+    if (!a) return res.status(404).json({ message: "Not found" });
+    res.json(a);
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
 };
 
 // export const updateAppointment = async (req, res) => {
@@ -160,9 +168,13 @@ export const getAppointment = async (req, res) => {
 // };
 
 export const deleteAppointment = async (req, res) => {
-  const a = await Appointment.findByIdAndDelete(req.params.id);
-  if (!a) return res.status(404).json({ message: "Not found" });
-  res.json({ ok: true });
+  try {
+    const a = await Appointment.findByIdAndDelete(req.params.id);
+    if (!a) return res.status(404).json({ message: "Not found" });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
 };
 
 

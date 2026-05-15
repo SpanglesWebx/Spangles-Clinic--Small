@@ -7,8 +7,8 @@ import {
   getCounts,
   getAppointment,
   updateAppointment,
-  deleteAppointment,addDiagnosis,deleteDiagnosis,addLabTest,
-  deleteLabTest,addPrescription,deletePrescription,updatePrescription ,
+  deleteAppointment, addDiagnosis, deleteDiagnosis, addLabTest,
+  deleteLabTest, addPrescription, deletePrescription, updatePrescription,
   addService, deleteService,
 } from "../controllers/appointmentController.js";
 // import { addDiagnosis, deleteDiagnosis } from "../controllers/appointmentController.js";

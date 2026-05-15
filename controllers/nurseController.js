@@ -94,22 +94,34 @@ export const createNurse = async (req, res) => {
 
 // ===== LIST =====
 export const listNurses = async (req, res) => {
-  const sort = req.query.sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
-  const rows = await Nurse.find().sort(sort).select("-profileImage.data");
-  res.json(rows);
+  try {
+    const sort = req.query.sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
+    const rows = await Nurse.find().sort(sort).select("-profileImage.data");
+    res.json(rows);
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
 };
 
 // ===== COUNT =====
 export const getCounts = async (_req, res) => {
-  const count = await Nurse.countDocuments();
-  res.json({ count });
+  try {
+    const count = await Nurse.countDocuments();
+    res.json({ count });
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
 };
 
 // ===== GET ONE =====
 export const getNurse = async (req, res) => {
-  const n = await Nurse.findById(req.params.id);
-  if (!n) return res.status(404).json({ message: "Not found" });
-  res.json(n);
+  try {
+    const n = await Nurse.findById(req.params.id);
+    if (!n) return res.status(404).json({ message: "Not found" });
+    res.json(n);
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
 };
 
 // ===== UPDATE =====
@@ -161,9 +173,13 @@ export const updateNurse = async (req, res) => {
 
 // ===== DELETE =====
 export const deleteNurse = async (req, res) => {
-  const n = await Nurse.findByIdAndDelete(req.params.id);
-  if (!n) return res.status(404).json({ message: "Not found" });
-  res.json({ ok: true });
+  try {
+    const n = await Nurse.findByIdAndDelete(req.params.id);
+    if (!n) return res.status(404).json({ message: "Not found" });
+    res.json({ ok: true });
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
 };
 
 // ===== NURSE DEPARTMENT =====
