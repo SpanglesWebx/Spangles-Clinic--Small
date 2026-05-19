@@ -11,10 +11,8 @@ export const create = async (req, res) => {
 
 export const toggle = async (req, res) => {
   const d = await Dept.findById(req.params.id);
-  if (d.status === "InActive") {
-    return res.status(400).json({ message: "Cannot unlock once locked" });
-    }
-    d.status = "InActive";
+  if (!d) return res.status(404).json({ message: "Department not found" });
+  d.status = d.status === "Active" ? "InActive" : "Active";
   await d.save();
   res.json(d);
 };

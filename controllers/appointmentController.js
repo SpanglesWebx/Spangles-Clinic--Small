@@ -3,6 +3,9 @@
 import mongoose from "mongoose";
 import Appointment from "../models/Appointment.js";
 import Counter from "../models/Counter.js";
+import Patient from "../models/Patient.js";
+import Doctor from "../models/Doctor.js";
+import Prescription from "../models/Prescription.js";
 
 const pad4 = (n) => n.toString().padStart(4, "0");
 
@@ -345,6 +348,30 @@ export const addPrescription = async (req, res) => {
     a.prescriptions.unshift(newEntry);
     await a.save();
 
+    // Save in separate schema
+    try {
+      const patientDoc = await Patient.findOne({ patientId: a.patient.patientId });
+      const doctorDoc = await Doctor.findOne({ doctorId: a.doctor.doctorId });
+
+      if (patientDoc && doctorDoc) {
+        const newPrescription = new Prescription({
+          _id: newEntry._id,
+          appointmentId: a._id,
+          patientId: patientDoc._id,
+          doctorId: doctorDoc._id,
+          medicineName,
+          category,
+          duration,
+          routine,
+          custom,
+          status: "Pending",
+        });
+        await newPrescription.save();
+      }
+    } catch (err) {
+      console.error("Error saving to separate Prescription schema:", err);
+    }
+
     return res.json({ prescriptions: a.prescriptions || [] });
   } catch (e) {
     console.error("addPrescription error:", e);
@@ -391,6 +418,19 @@ export const updatePrescription = async (req, res) => {
 
     await a.save();
 
+    // Update in separate schema
+    try {
+      await Prescription.findByIdAndUpdate(prescId, {
+        category,
+        medicineName,
+        duration,
+        routine,
+        custom
+      });
+    } catch (err) {
+      console.error("Error updating separate Prescription schema:", err);
+    }
+
     return res.json({ prescriptions: a.prescriptions || [] });
   } catch (e) {
     console.error("updatePrescription error:", e);
@@ -409,6 +449,14 @@ export const deletePrescription = async (req, res) => {
       { new: true }
     );
     if (!a) return res.status(404).json({ message: "Appointment not found" });
+
+    // Delete from separate schema
+    try {
+      await Prescription.findByIdAndDelete(prescId);
+    } catch (err) {
+      console.error("Error deleting from separate Prescription schema:", err);
+    }
+
     return res.json({ prescriptions: a.prescriptions || [] });
   } catch (e) {
     console.error("deletePrescription error:", e);
