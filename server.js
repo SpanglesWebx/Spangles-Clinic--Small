@@ -22,6 +22,7 @@ import saleBillRoutes from "./routes/saleBillRoutes.js";
 import roomRoutes from "./routes/roomRoutes.js";
 import nurseDesignationRoutes from "./routes/nurseDesignationRoutes.js";
 import nurseDepartmentRoutes from "./routes/nurseDepartmentRoutes.js";
+import prescriptionRoutes from "./routes/prescriptionRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -83,6 +84,7 @@ app.post("/api/update-occupancy", (req, res) => res.redirect(307, "/api/rooms/up
 
 app.use("/api/nurse-designations", nurseDesignationRoutes);
 app.use("/api/nurse-departments", nurseDepartmentRoutes);
+app.use("/api/prescriptions", prescriptionRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

@@ -67,6 +67,7 @@ const stockSchema = new mongoose.Schema(
 
     expiryAlertValue: Number,
     expiryAlertUnit:  String,
+    unitsPerStrip:    Number,
 
     status: {
       type:    String,

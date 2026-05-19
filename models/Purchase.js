@@ -56,7 +56,8 @@ const purchaseSchema = new mongoose.Schema(
     items: [purchaseItemSchema],
 
     /* 🔹 AMOUNT */
-
+    totalItems: { type: Number, default: 0 },
+    billAmount: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

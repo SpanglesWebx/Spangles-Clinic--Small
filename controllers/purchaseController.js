@@ -45,64 +45,81 @@ export const createPurchase = async (req, res) => {
 
     const purchaseOrderNo = `PO-${pad4(c.seq)}`;
 
-    /* 🔹 CREATE PURCHASE */
+    // 🔹 1. CALCULATE TOTALS
+    const items = req.body.items || [];
+    const billAmount = items.reduce((acc, item) => acc + (Number(item.totalAmount) || 0), 0);
+    const totalItems = items.length;
+
+    /* 🔹 2. CREATE PURCHASE RECORD */
     const purchase = await Purchase.create({
       purchaseOrderNo,
       ...req.body,
+      billAmount,
+      totalItems,
     });
 
-    /* 🔹 UPDATE STOCK QUANTITY */
-for (const item of req.body.items || []) {
-  if (!item.productCode) continue;
+    /* 🔹 3. UPDATE STOCK QUANTITY */
+    for (const item of items) {
+      if (!item.productCode) continue;
 
-  const stock = await Stock.findOne({
-    productCode: item.productCode,
-  });
+      let stock = await Stock.findOne({ productCode: item.productCode });
 
-  const newBatch = {
-    batchNumber: item.batchNumber,
-    expiryDate: item.expiryDate,
-    purchasePrice: item.purchasePrice,
-    salesPrice: item.mrp,
-    mrp: item.mrp,
-    gstPercent: item.gstPercent,
-      discount: item.discount || 0,  // ✅ SAVE
-  free: item.free || 0,          // ✅ SAVE
-    quantity: item.totalQty,
-    stockedDate: new Date(),
-  };
+      const newBatch = {
+        batchNumber:   item.batchNumber,
+        expiryDate:    item.expiryDate,
+        purchasePrice: item.purchasePrice, // Cost per strip
+        salesPrice:    item.salePrice,     // Sale price per strip (from frontend stripPrice)
+        mrp:           item.mrp,
+        gstPercent:    item.gstPercent,
+        discount:      item.discount || 0,
+        free:          item.free || 0,
+        quantity:      item.totalQty,
+        stockedDate:   new Date(),
+      };
 
-  if (!stock) {
-    // 🆕 New product
-    await Stock.create({
-      productCode: item.productCode,
-      productName: item.productName,
-      hsnCode: item.hsn,
-      category: item.category,
-      unit: item.unit,
-      batches: [newBatch],
-    });
-  } else {
-    // 🔁 Existing product
-    const batchIndex = stock.batches.findIndex(
-      (b) => b.batchNumber === item.batchNumber
-    );
+      if (!stock) {
+        // 🆕 Create new master stock entry if it doesn't exist
+        await Stock.create({
+          productCode:   item.productCode,
+          productName:   item.productName,
+          hsnCode:       item.hsn,
+          category:      item.category,
+          unit:          item.unit,
+          unitsPerStrip: item.unitsPerStrip || 1,
+          status:        "Active",
+          batches:       [newBatch],
+        });
+      } else {
+        // 🔁 Update existing master stock
+        const batchIndex = stock.batches.findIndex(
+          (b) => b.batchNumber === item.batchNumber
+        );
 
-    if (batchIndex >= 0) {
-      // SAME BATCH → increase qty
-      stock.batches[batchIndex].quantity += item.totalQty;
-stock.batches[batchIndex].discount = item.discount || 0;
-stock.batches[batchIndex].free = item.free || 0;
+        if (batchIndex >= 0) {
+          // Found matching batch → Update and add quantity
+          stock.batches[batchIndex].quantity      = (stock.batches[batchIndex].quantity || 0) + item.totalQty;
+          stock.batches[batchIndex].expiryDate    = item.expiryDate;
+          stock.batches[batchIndex].purchasePrice = item.purchasePrice;
+          stock.batches[batchIndex].salesPrice    = item.salePrice;
+          stock.batches[batchIndex].mrp           = item.mrp;
+          stock.batches[batchIndex].gstPercent    = item.gstPercent;
+          stock.batches[batchIndex].discount      = item.discount || 0;
+          stock.batches[batchIndex].free          = (stock.batches[batchIndex].free || 0) + (item.free || 0);
+        } else {
+          // New batch for existing product
+          stock.batches.push(newBatch);
+        }
 
-    } else {
-      // NEW BATCH
-      stock.batches.push(newBatch);
+        // Also update master fields if they were missing or changed
+        if (item.hsn) stock.hsnCode = item.hsn;
+        if (item.category) stock.category = item.category;
+        if (item.unitsPerStrip !== undefined && item.unitsPerStrip !== null) {
+          stock.unitsPerStrip = item.unitsPerStrip;
+        }
+
+        await stock.save();
+      }
     }
-
-    await stock.save();
-  }
-}
-
 
     res.status(201).json(purchase);
   } catch (e) {
