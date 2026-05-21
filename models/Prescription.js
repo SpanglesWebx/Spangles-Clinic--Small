@@ -7,6 +7,7 @@ const PrescriptionSchema = new mongoose.Schema(
       ref: "Appointment",
       required: true,
     },
+    visitId: { type: String },
     patientId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Patient",

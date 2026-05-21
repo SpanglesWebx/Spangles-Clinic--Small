@@ -52,22 +52,22 @@ const doctorSchema = new mongoose.Schema({
 
   // Contact
   mobile: { type: String, required: true },
-  email:  { type: String, required: true },
-  address:{ type: String, required: true },
+  email: { type: String, required: true },
+  address: { type: String, required: true },
   username: { type: String, required: true, unique: true },
   password: { type: String, required: true },
 
   // Image in MongoDB
-profileImage: { type: String },
+  profileImage: { type: String },
 
   // Structured info
   workingTimings: [timingSchema],
-  education:      [educationSchema],
-  experience:     [experienceSchema],
+  education: [educationSchema],
+  experience: [experienceSchema],
   totalExperience: { type: String },
   discretion: { type: String, default: "" },
 
-  status: { type: String, enum: ["Active","Inactive"], default: "Active" },
+  status: { type: String, enum: ["Active", "Inactive"], default: "Active" },
 }, { timestamps: true });
 
 export default mongoose.model("Doctor", doctorSchema);

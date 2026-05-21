@@ -83,10 +83,30 @@ export const createAppointment = async (req, res) => {
 
     const tokenNo = `TK${pad4(countForDate + 1)}`;
 
-    // Create appointment with tokenNo
+    let visitId;
+    const sameDayAppt = await Appointment.findOne({
+      "patient.patientId": req.body.patient.patientId,
+      appointmentDate: { $gte: start, $lte: end },
+      visitId: { $exists: true, $ne: null }
+    }).sort({ createdAt: -1 });
+    
+    if (sameDayAppt && sameDayAppt.visitId) {
+      visitId = sameDayAppt.visitId;
+    } else {
+      let vc = await Counter.findOne({ key: "visit" });
+      if (!vc) {
+        vc = await Counter.create({ key: "visit", seq: 1 });
+      } else {
+        vc = await Counter.findOneAndUpdate({ key: "visit" }, { $inc: { seq: 1 } }, { new: true });
+      }
+      visitId = `VID-${pad4(vc.seq)}`;
+    }
+
+    // Create appointment with tokenNo and visitId
     const doc = await Appointment.create({
       appointmentId,
       tokenNo,
+      visitId,
       ...req.body
     });
 
@@ -190,16 +210,58 @@ export const updateAppointment = async (req, res) => {
       updateData.status = "Yet to Consult";
     }
 
+    // Clean subdocuments from invalid ObjectIds (like UUIDs) to prevent CastError
+    if (updateData.labTests && Array.isArray(updateData.labTests)) {
+      updateData.labTests = updateData.labTests.map(item => {
+        if (item && item._id && !mongoose.Types.ObjectId.isValid(item._id)) {
+          const { _id, ...rest } = item;
+          return rest;
+        }
+        return item;
+      });
+    }
+
+    if (updateData.diagnosis && Array.isArray(updateData.diagnosis)) {
+      updateData.diagnosis = updateData.diagnosis.map(item => {
+        if (item && item._id && !mongoose.Types.ObjectId.isValid(item._id)) {
+          const { _id, ...rest } = item;
+          return rest;
+        }
+        return item;
+      });
+    }
+
+    if (updateData.prescriptions && Array.isArray(updateData.prescriptions)) {
+      updateData.prescriptions = updateData.prescriptions.map(item => {
+        if (item && item._id && !mongoose.Types.ObjectId.isValid(item._id)) {
+          const { _id, ...rest } = item;
+          return rest;
+        }
+        return item;
+      });
+    }
+
+    if (updateData.scans && Array.isArray(updateData.scans)) {
+      updateData.scans = updateData.scans.map(item => {
+        if (item && item._id && !mongoose.Types.ObjectId.isValid(item._id)) {
+          const { _id, ...rest } = item;
+          return rest;
+        }
+        return item;
+      });
+    }
+
     const a = await Appointment.findByIdAndUpdate(
       req.params.id,
       updateData,
-      { new: true }
+      { new: true, strict: false }
     );
 
     if (!a) return res.status(404).json({ message: "Not found" });
 
     res.json(a);
   } catch (e) {
+    console.error("updateAppointment error:", e.message);
     res.status(400).json({ message: e.message });
   }
 };
@@ -357,6 +419,7 @@ export const addPrescription = async (req, res) => {
         const newPrescription = new Prescription({
           _id: newEntry._id,
           appointmentId: a._id,
+          visitId: a.visitId,
           patientId: patientDoc._id,
           doctorId: doctorDoc._id,
           medicineName,

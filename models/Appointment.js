@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 const appointmentSchema = new mongoose.Schema(
   {
     appointmentId: { type: String, unique: true }, // e.g. AP0001
+    visitId: { type: String }, // e.g. VID-0001
     tokenNo: { type: String },                     // e.g. KT0001
 
     patient: {
@@ -78,6 +79,21 @@ const appointmentSchema = new mongoose.Schema(
         uploadedTime: { type: Date },
         testName: { type: String },
         notes: { type: String },
+        resultValue: { type: String },
+        resultFlag: { type: String },
+        status: { type: String, default: "Pending" },
+        completedDate: { type: Date },
+        createdAt: { type: Date, default: Date.now },
+      }
+    ],
+    scans: [
+      {
+        _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
+        uploadedTime: { type: Date },
+        name: { type: String },
+        notes: { type: String },
+        status: { type: String, default: "Pending" },
+        completedDate: { type: Date },
         createdAt: { type: Date, default: Date.now },
       }
     ],
@@ -114,6 +130,11 @@ duration: {
         createdAt: { type: Date, default: Date.now },
       }
     ],
+
+    nextVisit: {
+      date: { type: String, default: "" },
+      notes: { type: String, default: "" },
+    },
 
   },
   { timestamps: true }

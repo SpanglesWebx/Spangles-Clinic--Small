@@ -23,6 +23,9 @@ import roomRoutes from "./routes/roomRoutes.js";
 import nurseDesignationRoutes from "./routes/nurseDesignationRoutes.js";
 import nurseDepartmentRoutes from "./routes/nurseDepartmentRoutes.js";
 import prescriptionRoutes from "./routes/prescriptionRoutes.js";
+import labCatalogRoutes from "./routes/labCatalogRoutes.js";
+import labRequestRoutes from "./routes/labRequestRoutes.js";
+import scanRoutes from "./routes/scanRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -85,6 +88,10 @@ app.post("/api/update-occupancy", (req, res) => res.redirect(307, "/api/rooms/up
 app.use("/api/nurse-designations", nurseDesignationRoutes);
 app.use("/api/nurse-departments", nurseDepartmentRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
+
+app.use("/api/lab-catalog", labCatalogRoutes);
+app.use("/api/lab-requests", labRequestRoutes);
+app.use("/api/scans", scanRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
