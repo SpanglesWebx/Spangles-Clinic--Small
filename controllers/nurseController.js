@@ -1,4 +1,4 @@
-import Nurse, { NurseDepartment, NurseDesignation } from "../models/Nurse.js";
+import Nurse, { NurseDesignation } from "../models/Nurse.js";
 import Counter from "../models/Counter.js";
 
 const pad4 = (n) => n.toString().padStart(4, "0");
@@ -179,39 +179,6 @@ export const deleteNurse = async (req, res) => {
     res.json({ ok: true });
   } catch (e) {
     res.status(400).json({ message: e.message });
-  }
-};
-
-// ===== NURSE DEPARTMENT =====
-export const getDepartments = async (req, res) => {
-  try {
-    const depts = await NurseDepartment.find().sort({ createdAt: -1 });
-    res.json(depts);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-
-export const createDepartment = async (req, res) => {
-  try {
-    const { name } = req.body;
-    const dept = await NurseDepartment.create({ name });
-    res.status(201).json(dept);
-  } catch (error) {
-    res.status(400).json({ message: error.message });
-  }
-};
-
-export const toggleDepartmentStatus = async (req, res) => {
-  try {
-    const dept = await NurseDepartment.findById(req.params.id);
-    if (!dept) return res.status(404).json({ message: "Not found" });
-
-    dept.status = dept.status === "Active" ? "Inactive" : "Active";
-    await dept.save();
-    res.json(dept);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
   }
 };
 

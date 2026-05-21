@@ -1,4 +1,4 @@
-import { ScanCatalog, ScanRequest } from "../models/Scan.js";
+import { ScanCatalog, ScanBill } from "../models/Scan.js";
 
 // --- SCAN CATALOG ---
 
@@ -41,42 +41,42 @@ export const deleteScanCatalog = async (req, res) => {
   }
 };
 
-// --- SCAN REQUESTS ---
+// --- SCAN BILLS ---
 
-export const createScanRequest = async (req, res) => {
+export const createScanBill = async (req, res) => {
   try {
-    const newRequest = new ScanRequest(req.body);
-    const savedRequest = await newRequest.save();
-    res.status(201).json(savedRequest);
+    const newBill = new ScanBill(req.body);
+    const savedBill = await newBill.save();
+    res.status(201).json(savedBill);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 };
 
-export const getScanRequests = async (req, res) => {
+export const getScanBills = async (req, res) => {
   try {
-    const requests = await ScanRequest.find().sort({ requestedDate: -1 });
-    res.status(200).json(requests);
+    const bills = await ScanBill.find().sort({ requestedDate: -1 });
+    res.status(200).json(bills);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
 };
 
-export const updateScanRequest = async (req, res) => {
+export const updateScanBill = async (req, res) => {
   try {
-    const updated = await ScanRequest.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    if (!updated) return res.status(404).json({ message: "Scan Request not found" });
+    const updated = await ScanBill.findByIdAndUpdate(req.params.id, req.body, { new: true });
+    if (!updated) return res.status(404).json({ message: "Scan Bill not found" });
     res.status(200).json(updated);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }
 };
 
-export const deleteScanRequest = async (req, res) => {
+export const deleteScanBill = async (req, res) => {
   try {
-    const deleted = await ScanRequest.findByIdAndDelete(req.params.id);
-    if (!deleted) return res.status(404).json({ message: "Scan Request not found" });
-    res.status(200).json({ message: "Scan Request deleted successfully" });
+    const deleted = await ScanBill.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Scan Bill not found" });
+    res.status(200).json({ message: "Scan Bill deleted successfully" });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

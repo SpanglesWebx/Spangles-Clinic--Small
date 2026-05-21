@@ -1,4 +1,4 @@
-import Dept from "../models/DoctorDepartment.js";
+import Dept from "../models/Department.js";
 
 export const list = async (req, res) => {
   res.json(await Dept.find().sort({ createdAt: 1 }));

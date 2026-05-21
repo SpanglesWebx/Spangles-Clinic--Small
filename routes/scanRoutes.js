@@ -4,10 +4,10 @@ import {
   getScanCatalogs,
   updateScanCatalog,
   deleteScanCatalog,
-  createScanRequest,
-  getScanRequests,
-  updateScanRequest,
-  deleteScanRequest
+  createScanBill,
+  getScanBills,
+  updateScanBill,
+  deleteScanBill
 } from "../controllers/scanController.js";
 
 const router = express.Router();
@@ -18,10 +18,10 @@ router.get("/catalog", getScanCatalogs);
 router.put("/catalog/:id", updateScanCatalog);
 router.delete("/catalog/:id", deleteScanCatalog);
 
-// Scan Request Routes
-router.post("/requests", createScanRequest);
-router.get("/requests", getScanRequests);
-router.put("/requests/:id", updateScanRequest);
-router.delete("/requests/:id", deleteScanRequest);
+// Scan Bill Routes
+router.post("/bills", createScanBill);
+router.get("/bills", getScanBills);
+router.put("/bills/:id", updateScanBill);
+router.delete("/bills/:id", deleteScanBill);
 
 export default router;

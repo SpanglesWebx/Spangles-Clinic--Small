@@ -1,5 +1,5 @@
 import express from "express";
-import { list, create, toggle } from "../controllers/doctorDepartmentController.js";
+import { list, create, toggle } from "../controllers/departmentController.js";
 
 const r = express.Router();
 r.get("/", list);

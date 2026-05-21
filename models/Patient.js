@@ -28,18 +28,18 @@ const patientSchema = new mongoose.Schema(
 
 
     // Doctor Assignment
-    doctorId: { type: String, required: true },   
+    doctorId: { type: String, required: true },
     doctorName: { type: String, required: true },
     doctorPhoto: { type: String }, // ✅ optional, for display in frontend
     department: { type: String, required: true },
     appointmentDate: { type: Date, required: true },
     slot: { type: String },
-// ⭐ ADD THIS
-reason: [{ type: String }],
+    // ⭐ ADD THIS
+    reason: [{ type: String }],
 
     // List extras
     lastVisit: { type: Date }, // optional, for list column
-    patientType: { type: String, enum: ["In Patient", "Out Patient"], required: true },
+    // patientType: { type: String, enum: ["In Patient", "Out Patient"], required: true },
     status: { type: String, enum: ["Active", "Inactive"], default: "Active" },
     discretion: { type: String, default: "" },
   },

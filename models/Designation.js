@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const deptSchema = new mongoose.Schema(
+const designationSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true },
     status: { type: String, default: "Active" },
@@ -8,4 +8,4 @@ const deptSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model("DoctorDepartment", deptSchema);
+export default mongoose.model("Designation", designationSchema);

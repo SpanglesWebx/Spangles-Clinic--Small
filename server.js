@@ -9,8 +9,8 @@ import nurseRoutes from "./routes/nurseRoutes.js";
 import appointmentRoutes from "./routes/appointmentRoutes.js";
 import opnurseRoutes from "./routes/opnurseRoutes.js";
 import opdoctorRoutes from "./routes/opdoctorRoutes.js"
-import doctorDepartmentRoutes from "./routes/doctorDepartmentRoutes.js";
-import doctorDesignationRoutes from "./routes/doctorDesignationRoutes.js";
+import departmentRoutes from "./routes/departmentRoutes.js";
+import designationRoutes from "./routes/designationRoutes.js";
 import stockRoutes from "./routes/stockRoutes.js";
 // import stockCategoryRoutes from "./routes/stockCategoryRoutes.js";
 import stockMasterRoutes from "./routes/stockMasterRoutes.js";
@@ -20,8 +20,6 @@ import purchaseRoutes from "./routes/purchaseRoutes.js";
 import saleBillRoutes from "./routes/saleBillRoutes.js";
 
 import roomRoutes from "./routes/roomRoutes.js";
-import nurseDesignationRoutes from "./routes/nurseDesignationRoutes.js";
-import nurseDepartmentRoutes from "./routes/nurseDepartmentRoutes.js";
 import prescriptionRoutes from "./routes/prescriptionRoutes.js";
 import labCatalogRoutes from "./routes/labCatalogRoutes.js";
 import labRequestRoutes from "./routes/labRequestRoutes.js";
@@ -71,8 +69,8 @@ app.use("/api/nurses", nurseRoutes);
 app.use("/api/appointments", appointmentRoutes);
 app.use("/api/opnurses", opnurseRoutes);
 app.use("/api/opdoctor", opdoctorRoutes);
-app.use("/api/doctor-departments", doctorDepartmentRoutes);
-app.use("/api/doctor-designations", doctorDesignationRoutes);
+app.use("/api/departments", departmentRoutes);
+app.use("/api/designations", designationRoutes);
 app.use("/api/stocks", stockRoutes);
 app.use("/api/stock-master", stockMasterRoutes);
 app.use("/api/non-bill-stocks", nonBillStockRoutes);
@@ -85,8 +83,6 @@ app.post("/api/vacate", (req, res) => res.redirect(307, "/api/rooms/vacate"));
 app.post("/api/status", (req, res) => res.redirect(307, "/api/rooms/status"));
 app.post("/api/update-occupancy", (req, res) => res.redirect(307, "/api/rooms/update-occupancy"));
 
-app.use("/api/nurse-designations", nurseDesignationRoutes);
-app.use("/api/nurse-departments", nurseDepartmentRoutes);
 app.use("/api/prescriptions", prescriptionRoutes);
 
 app.use("/api/lab-catalog", labCatalogRoutes);

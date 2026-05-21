@@ -27,11 +27,6 @@ const timingSchema = new mongoose.Schema(
   { _id: false }
 );
 
-const nurseDepartmentSchema = new mongoose.Schema({
-    name: { type: String, required: true, unique: true },
-    status: { type: String, enum: ["Active", "Inactive"], default: "Active" }
-}, { timestamps: true });
-
 const nurseDesignationSchema = new mongoose.Schema({
     name: { type: String, required: true, unique: true },
     status: { type: String, enum: ["Active", "Inactive"], default: "Active" }
@@ -76,7 +71,6 @@ const nurseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const NurseDepartment = mongoose.model("NurseDepartment", nurseDepartmentSchema);
 export const NurseDesignation = mongoose.model("NurseDesignation", nurseDesignationSchema);
 export const Nurse = mongoose.model("Nurse", nurseSchema);
 

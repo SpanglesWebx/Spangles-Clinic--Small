@@ -2,9 +2,6 @@ import Stock, {
   StockCategory,
   StockStrength,
   StockUnit,
-  StockGst,
-  StockGenericName,
-  StockHsnCode,
 } from "../models/Stock.js";
 import Counter from "../models/Counter.js";
 
@@ -258,89 +255,4 @@ export const deleteUnit = async (req, res) => {
   }
 };
 
-// ─────────────────────────────────────────────
-// MASTER DATA: GST
-// ─────────────────────────────────────────────
 
-export const listGst = async (_, res) => {
-  try {
-    res.json(await StockGst.find().sort({ percent: 1 }));
-  } catch (e) {
-    res.status(500).json({ message: "Failed to list GST" });
-  }
-};
-
-export const addGst = async (req, res) => {
-  try {
-    res.status(201).json(await StockGst.create({ percent: req.body.percent }));
-  } catch (e) {
-    if (e.code === 11000) return res.status(409).json({ message: "GST percentage already exists" });
-    res.status(400).json({ message: e.message });
-  }
-};
-
-export const deleteGst = async (req, res) => {
-  try {
-    res.json(await StockGst.findByIdAndDelete(req.params.id));
-  } catch (e) {
-    res.status(400).json({ message: e.message });
-  }
-};
-
-// ─────────────────────────────────────────────
-// MASTER DATA: GENERIC NAMES
-// ─────────────────────────────────────────────
-
-export const listGenericNames = async (_, res) => {
-  try {
-    res.json(await StockGenericName.find().sort({ name: 1 }));
-  } catch (e) {
-    res.status(500).json({ message: "Failed to list generic names" });
-  }
-};
-
-export const addGenericName = async (req, res) => {
-  try {
-    res.status(201).json(await StockGenericName.create({ name: req.body.name }));
-  } catch (e) {
-    if (e.code === 11000) return res.status(409).json({ message: "Generic name already exists" });
-    res.status(400).json({ message: e.message });
-  }
-};
-
-export const deleteGenericName = async (req, res) => {
-  try {
-    res.json(await StockGenericName.findByIdAndDelete(req.params.id));
-  } catch (e) {
-    res.status(400).json({ message: e.message });
-  }
-};
-
-// ─────────────────────────────────────────────
-// MASTER DATA: HSN CODES
-// ─────────────────────────────────────────────
-
-export const listHsnCodes = async (_, res) => {
-  try {
-    res.json(await StockHsnCode.find().sort({ code: 1 }));
-  } catch (e) {
-    res.status(500).json({ message: "Failed to list HSN codes" });
-  }
-};
-
-export const addHsnCode = async (req, res) => {
-  try {
-    res.status(201).json(await StockHsnCode.create({ code: req.body.code }));
-  } catch (e) {
-    if (e.code === 11000) return res.status(409).json({ message: "HSN code already exists" });
-    res.status(400).json({ message: e.message });
-  }
-};
-
-export const deleteHsnCode = async (req, res) => {
-  try {
-    res.json(await StockHsnCode.findByIdAndDelete(req.params.id));
-  } catch (e) {
-    res.status(400).json({ message: e.message });
-  }
-};

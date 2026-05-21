@@ -32,5 +32,5 @@ const scanRequestSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 export const ScanCatalog = mongoose.model("ScanCatalog", scanCatalogSchema);
-export const ScanRequest = mongoose.model("ScanRequest", scanRequestSchema);
+export const ScanBill = mongoose.model("ScanRequest", scanRequestSchema);
 
