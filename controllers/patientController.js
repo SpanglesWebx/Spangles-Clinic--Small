@@ -45,6 +45,8 @@ export const createPatient = async (req, res) => {
     const patientId = `PT${pad4(c.seq)}`;
 
     const {
+      firstName,
+      lastName,
       status,
       patientName,
       dob,
@@ -53,6 +55,12 @@ export const createPatient = async (req, res) => {
       maritalStatus,
       mobile,
       email,
+      address1,
+      address2,
+      country,
+      state,
+      city,
+      pincode,
       address,
       patientType,
       doctorId,
@@ -77,6 +85,8 @@ export const createPatient = async (req, res) => {
     const finalAge = calculatedAge >= 0 ? calculatedAge : parseInt(ageFromFrontend) || 0;
 
     const p = await Patient.create({
+      firstName,
+      lastName,
       status,
       patientId,
       patientName,
@@ -87,6 +97,12 @@ export const createPatient = async (req, res) => {
       maritalStatus,
       mobile,
       email,
+      address1,
+      address2,
+      country,
+      state,
+      city,
+      pincode,
       address,
       patientType,
       doctorId,

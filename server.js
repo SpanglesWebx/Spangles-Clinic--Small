@@ -12,8 +12,6 @@ import opdoctorRoutes from "./routes/opdoctorRoutes.js"
 import departmentRoutes from "./routes/departmentRoutes.js";
 import designationRoutes from "./routes/designationRoutes.js";
 import stockRoutes from "./routes/stockRoutes.js";
-// import stockCategoryRoutes from "./routes/stockCategoryRoutes.js";
-import stockMasterRoutes from "./routes/stockMasterRoutes.js";
 import nonBillStockRoutes from "./routes/nonBillStockRoutes.js";
 import supplierRoutes from "./routes/supplierRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
@@ -72,7 +70,6 @@ app.use("/api/opdoctor", opdoctorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
 app.use("/api/stocks", stockRoutes);
-app.use("/api/stock-master", stockMasterRoutes);
 app.use("/api/non-bill-stocks", nonBillStockRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);

@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 const patientSchema = new mongoose.Schema(
   {
     patientId: { type: String, unique: true }, // "PT0001"
+    firstName: { type: String },
+    lastName: { type: String },
     patientName: { type: String, required: true },
 
     dob: { type: Date, required: true },
@@ -24,6 +26,12 @@ const patientSchema = new mongoose.Schema(
     // Contact
     mobile: { type: String, required: true }, // 10 digits
     email: { type: String, required: true },
+    address1: { type: String },
+    address2: { type: String },
+    country: { type: String },
+    state: { type: String },
+    city: { type: String },
+    pincode: { type: String },
     address: { type: String, required: true },
 
 
@@ -39,7 +47,7 @@ const patientSchema = new mongoose.Schema(
 
     // List extras
     lastVisit: { type: Date }, // optional, for list column
-    // patientType: { type: String, enum: ["In Patient", "Out Patient"], required: true },
+    patientType: { type: String, enum: ["In Patient", "Out Patient"], default: "Out Patient" },
     status: { type: String, enum: ["Active", "Inactive"], default: "Active" },
     discretion: { type: String, default: "" },
   },

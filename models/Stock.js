@@ -1,35 +1,6 @@
 import mongoose from "mongoose";
 
-// ─────────────────────────────────────────────
-// MASTER LOOKUP SCHEMAS
-// ─────────────────────────────────────────────
 
-// const stockCategorySchema = new mongoose.Schema(
-//   { name: { type: String, required: true, unique: true, uppercase: true } },
-//   { timestamps: true }
-// );
-
-// const stockUnitSchema = new mongoose.Schema(
-//   { name: { type: String, required: true, unique: true, uppercase: true } },
-//   { timestamps: true }
-// );
-
-
-
-// const stockGstSchema = new mongoose.Schema(
-//   { percent: { type: Number, required: true, unique: true } },
-//   { timestamps: true }
-// );
-
-// const stockGenericNameSchema = new mongoose.Schema(
-//   { name: { type: String, required: true, unique: true } },
-//   { timestamps: true }
-// );
-
-// const stockHsnCodeSchema = new mongoose.Schema(
-//   { code: { type: String, required: true, unique: true } },
-//   { timestamps: true }
-// );
 
 // ─────────────────────────────────────────────
 // BILLABLE STOCK SCHEMA
@@ -154,12 +125,7 @@ mongoose.connection.once('open', async () => {
 // EXPORTS
 // ─────────────────────────────────────────────
 
-export const StockCategory = mongoose.model("StockCategory", stockCategorySchema);
-export const StockUnit = mongoose.model("StockUnit", stockUnitSchema);
-export const StockStrength = mongoose.model("StockStrength", stockStrengthSchema);
-export const StockGst = mongoose.model("StockGst", stockGstSchema);
-export const StockGenericName = mongoose.model("StockGenericName", stockGenericNameSchema);
-export const StockHsnCode = mongoose.model("StockHsnCode", stockHsnCodeSchema);
+
 export const NonBillStock = mongoose.model("NonBillStock", nonBillStockSchema);
 
 export default mongoose.model("Stock", stockSchema);
