@@ -34,10 +34,15 @@ router.get("/:doctorId", async (req, res) => {
     const start = new Date(date + "T00:00:00.000Z");
     const end = new Date(date + "T23:59:59.999Z");
 
-    const list = await Appointment.find({
-      "doctor.doctorId": doctorId,
+    const query = {
       appointmentDate: { $gte: start, $lte: end }
-    }).sort({ tokenNo: 1 });
+    };
+
+    if (doctorId !== "all") {
+      query["doctor.doctorId"] = doctorId;
+    }
+
+    const list = await Appointment.find(query).sort({ tokenNo: 1 });
 
     res.json(list);
   } catch (err) {
