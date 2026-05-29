@@ -81,6 +81,15 @@ const appointmentSchema = new mongoose.Schema(
         notes: { type: String },
         resultValue: { type: String },
         resultFlag: { type: String },
+        subResults: [
+          {
+            name: String,
+            value: String,
+            flag: String,
+            refRange: String,
+            unit: String
+          }
+        ],
         status: { type: String, default: "Pending" },
         completedDate: { type: Date },
         createdAt: { type: Date, default: Date.now },

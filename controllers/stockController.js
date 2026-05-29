@@ -1,4 +1,4 @@
-import Stock from "../models/Stock.js";
+import Stock, { Category, GenericName, HsnCode, Gst } from "../models/Stock.js";
 import Counter from "../models/Counter.js";
 
 const pad4 = (n) => n.toString().padStart(4, "0");
@@ -164,3 +164,26 @@ export const markStockActive = async (req, res) => {
   }
 };
 
+// Master Data Methods
+export const listCategories = async (req, res) => { try { res.json(await Category.find()); } catch(e) { res.status(500).json({message: e.message}); } };
+export const addCategory = async (req, res) => { try { res.json(await Category.create({name: req.body.name})); } catch(e) { res.status(400).json({message: "Failed to add category"}); } };
+export const deleteCategory = async (req, res) => { try { await Category.findByIdAndDelete(req.params.id); res.json({success: true}); } catch(e) { res.status(400).json({message: e.message}); } };
+
+export const listGenericNames = async (req, res) => { try { res.json(await GenericName.find()); } catch(e) { res.status(500).json({message: e.message}); } };
+export const addGenericName = async (req, res) => { try { res.json(await GenericName.create({name: req.body.name})); } catch(e) { res.status(400).json({message: "Failed to add generic name"}); } };
+export const deleteGenericName = async (req, res) => { try { await GenericName.findByIdAndDelete(req.params.id); res.json({success: true}); } catch(e) { res.status(400).json({message: e.message}); } };
+
+export const listHsnCodes = async (req, res) => { try { res.json(await HsnCode.find()); } catch(e) { res.status(500).json({message: e.message}); } };
+export const addHsnCode = async (req, res) => { try { res.json(await HsnCode.create({code: req.body.code})); } catch(e) { res.status(400).json({message: "Failed to add HSN code"}); } };
+export const deleteHsnCode = async (req, res) => { try { await HsnCode.findByIdAndDelete(req.params.id); res.json({success: true}); } catch(e) { res.status(400).json({message: e.message}); } };
+
+export const listGst = async (req, res) => { try { res.json(await Gst.find()); } catch(e) { res.status(500).json({message: e.message}); } };
+export const addGst = async (req, res) => { try { res.json(await Gst.create({percent: req.body.percent})); } catch(e) { res.status(400).json({message: "Failed to add GST"}); } };
+export const deleteGst = async (req, res) => { try { await Gst.findByIdAndDelete(req.params.id); res.json({success: true}); } catch(e) { res.status(400).json({message: e.message}); } };
+
+export const listStrengths = async (req, res) => { res.json([]); };
+export const addStrength = async (req, res) => { res.json({}); };
+export const deleteStrength = async (req, res) => { res.json({success: true}); };
+export const listUnits = async (req, res) => { res.json([]); };
+export const addUnit = async (req, res) => { res.json({}); };
+export const deleteUnit = async (req, res) => { res.json({success: true}); };

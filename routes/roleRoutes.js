@@ -1,0 +1,10 @@
+import express from "express";
+import { list, create, toggle } from "../controllers/roleController.js";
+
+const router = express.Router();
+
+router.get("/", list);
+router.post("/", create);
+router.put("/:id/toggle", toggle);
+
+export default router;

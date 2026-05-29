@@ -26,6 +26,7 @@ const scanRequestSchema = new mongoose.Schema({
   requestedDate: { type: Date, default: Date.now },
   visitId: { type: String },
   payId: { type: String },
+  orderId: { type: String },
   resultDate: { type: Date },
   findings: { type: String, default: "" },
   importedId: { type: String, unique: true, sparse: true }  // for deduplication

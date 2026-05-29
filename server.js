@@ -11,7 +11,11 @@ import opnurseRoutes from "./routes/opnurseRoutes.js";
 import opdoctorRoutes from "./routes/opdoctorRoutes.js"
 import departmentRoutes from "./routes/departmentRoutes.js";
 import designationRoutes from "./routes/designationRoutes.js";
+import roleRoutes from "./routes/roleRoutes.js";
+import unitRoutes from "./routes/unitRoutes.js";
+import ipRecordRoutes from "./routes/ipRecordRoutes.js";
 import stockRoutes from "./routes/stockRoutes.js";
+import stockMasterRoutes from "./routes/stockMasterRoutes.js";
 import nonBillStockRoutes from "./routes/nonBillStockRoutes.js";
 import supplierRoutes from "./routes/supplierRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
@@ -22,6 +26,7 @@ import prescriptionRoutes from "./routes/prescriptionRoutes.js";
 import labCatalogRoutes from "./routes/labCatalogRoutes.js";
 import labRequestRoutes from "./routes/labRequestRoutes.js";
 import scanRoutes from "./routes/scanRoutes.js";
+import nurseDutyRoutes from "./routes/nurseDutyRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -69,7 +74,11 @@ app.use("/api/opnurses", opnurseRoutes);
 app.use("/api/opdoctor", opdoctorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
+app.use("/api/roles", roleRoutes);
+app.use("/api/units", unitRoutes);
+app.use("/api/ip-records", ipRecordRoutes);
 app.use("/api/stocks", stockRoutes);
+app.use("/api/stock-master", stockMasterRoutes);
 app.use("/api/non-bill-stocks", nonBillStockRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);
@@ -85,6 +94,7 @@ app.use("/api/prescriptions", prescriptionRoutes);
 app.use("/api/lab-catalog", labCatalogRoutes);
 app.use("/api/lab-requests", labRequestRoutes);
 app.use("/api/scans", scanRoutes);
+app.use("/api/nurse-duty", nurseDutyRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

@@ -128,4 +128,9 @@ mongoose.connection.once('open', async () => {
 
 export const NonBillStock = mongoose.model("NonBillStock", nonBillStockSchema);
 
+export const Category = mongoose.model("Category", new mongoose.Schema({ name: { type: String, required: true, unique: true } }));
+export const GenericName = mongoose.model("GenericName", new mongoose.Schema({ name: { type: String, required: true, unique: true } }));
+export const HsnCode = mongoose.model("HsnCode", new mongoose.Schema({ code: { type: String, required: true, unique: true } }));
+export const Gst = mongoose.model("Gst", new mongoose.Schema({ percent: { type: Number, required: true, unique: true } }));
+
 export default mongoose.model("Stock", stockSchema);

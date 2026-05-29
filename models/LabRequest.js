@@ -17,8 +17,18 @@ const labRequestSchema = new mongoose.Schema({
   requestedDate: { type: Date, default: Date.now },
   visitId: { type: String },
   payId: { type: String },
+  orderId: { type: String },
   resultValue: { type: String },
   resultFlag: { type: String },
+  subResults: [
+    {
+      name: String,
+      value: String,
+      flag: String,
+      refRange: String,
+      unit: String
+    }
+  ],
   completedDate: { type: Date },
   notes: { type: String },
   importedId: { type: String } // To prevent double import from appointment
