@@ -27,6 +27,9 @@ import labCatalogRoutes from "./routes/labCatalogRoutes.js";
 import labRequestRoutes from "./routes/labRequestRoutes.js";
 import scanRoutes from "./routes/scanRoutes.js";
 import nurseDutyRoutes from "./routes/nurseDutyRoutes.js";
+import staffRoutes from "./routes/staffRoutes.js";
+import staffAttendanceRoutes from "./routes/staffAttendanceRoutes.js";
+import staffPayrollRoutes from "./routes/staffPayrollRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -95,6 +98,9 @@ app.use("/api/lab-catalog", labCatalogRoutes);
 app.use("/api/lab-requests", labRequestRoutes);
 app.use("/api/scans", scanRoutes);
 app.use("/api/nurse-duty", nurseDutyRoutes);
+app.use("/api/hrm/staff", staffRoutes);
+app.use("/api/hrm/attendance", staffAttendanceRoutes);
+app.use("/api/hrm/payroll", staffPayrollRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {
