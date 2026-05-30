@@ -1,4 +1,5 @@
 import LabRequest from "../models/LabRequest.js";
+import IPRecord from "../models/IPRecord.js";
 
 export const getLabRequests = async (req, res) => {
   try {
@@ -23,6 +24,31 @@ export const updateLabRequest = async (req, res) => {
   try {
     const { id } = req.params;
     const updated = await LabRequest.findByIdAndUpdate(id, req.body, { new: true });
+
+    // Sync back to IPRecord if it's an IP lab request
+    if (updated && updated.importedId && updated.importedId.startsWith("IPREC-")) {
+      const parts = updated.importedId.split("-");
+      // Format: IPREC - IP - 1001 - <testId> (if ipNumber has a hyphen like IP-1001)
+      // Actually split might be problematic if ipNumber has hyphens.
+      // Better to extract testId which is the last part.
+      const testId = parts.pop();
+      const ipNumber = parts.slice(1).join("-");
+
+      try {
+        await IPRecord.updateOne(
+          { ipNumber, "labRequests._id": testId },
+          { 
+            $set: { 
+              "labRequests.$.status": updated.status === "Resulted" || updated.status === "Completed" ? "Completed" : updated.status,
+              "labRequests.$.results": updated.resultValue || updated.results || "Done"
+            } 
+          }
+        );
+      } catch (err) {
+        console.error("Error syncing lab result to IPRecord", err);
+      }
+    }
+
     res.json(updated);
   } catch (err) {
     res.status(500).json({ message: "Error updating lab request", error: err.message });

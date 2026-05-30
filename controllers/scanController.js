@@ -1,4 +1,5 @@
 import { ScanCatalog, ScanBill } from "../models/Scan.js";
+import IPRecord from "../models/IPRecord.js";
 
 // --- SCAN CATALOG ---
 
@@ -66,6 +67,28 @@ export const updateScanBill = async (req, res) => {
   try {
     const updated = await ScanBill.findByIdAndUpdate(req.params.id, req.body, { new: true });
     if (!updated) return res.status(404).json({ message: "Scan Bill not found" });
+
+    // Sync back to IPRecord if it's an IP scan request
+    if (updated.importedId && updated.importedId.startsWith("IPREC-")) {
+      const parts = updated.importedId.split("-");
+      const testId = parts.pop();
+      const ipNumber = parts.slice(1).join("-");
+
+      try {
+        await IPRecord.updateOne(
+          { ipNumber, "labRequests._id": testId },
+          { 
+            $set: { 
+              "labRequests.$.status": updated.status === "Report Generated" ? "Completed" : updated.status,
+              "labRequests.$.results": updated.reportUrl || updated.reportNotes || "Done"
+            } 
+          }
+        );
+      } catch (err) {
+        console.error("Error syncing scan result to IPRecord", err);
+      }
+    }
+
     res.status(200).json(updated);
   } catch (error) {
     res.status(400).json({ message: error.message });

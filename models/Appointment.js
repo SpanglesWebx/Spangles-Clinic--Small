@@ -5,6 +5,7 @@ const appointmentSchema = new mongoose.Schema(
   {
     appointmentId: { type: String, unique: true }, // e.g. AP0001
     visitId: { type: String }, // e.g. VID-0001
+    ipNumber: { type: String, unique: true, sparse: true }, // e.g. IP-1001, for admissions
     tokenNo: { type: String },                     // e.g. KT0001
 
     patient: {
@@ -126,6 +127,8 @@ duration: {
           evening: String,
           night: String
         },
+        status: { type: String, enum: ['Pending', 'Dispensed'], default: 'Pending' },
+        administeredAt: Date,
         createdAt: { type: Date, default: Date.now }
       }
     ],

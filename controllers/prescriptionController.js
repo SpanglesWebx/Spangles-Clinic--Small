@@ -1,4 +1,5 @@
 import Prescription from "../models/Prescription.js";
+import IPRecord from "../models/IPRecord.js";
 
 // Create multiple prescriptions
 export const createPrescriptions = async (req, res) => {
@@ -37,6 +38,20 @@ export const updatePrescriptionStatus = async (req, res) => {
       { status },
       { new: true }
     );
+
+    // Sync back to IPRecord if it was prescribed from the IP Ward
+    if (updated && (status === "Dispensed" || status === "Administered")) {
+      await IPRecord.updateOne(
+        { "prescriptions._id": updated._id },
+        { 
+          $set: { 
+            "prescriptions.$.status": "Administered",
+            "prescriptions.$.administeredAt": new Date()
+          } 
+        }
+      );
+    }
+
     res.json(updated);
   } catch (err) {
     res.status(500).json({ message: err.message });

@@ -5,6 +5,8 @@ const ipRecordSchema = new mongoose.Schema(
     ipNumber: { type: String, required: true, unique: true }, // e.g. IP-PAT123
     patientId: { type: String, required: true },
     status: { type: String, enum: ['Admitted', 'Discharged'], default: 'Admitted' },
+    roomNo: { type: String, default: null },
+    ward: { type: String, default: null },
     
     vitals: [
       {
@@ -63,7 +65,9 @@ const ipRecordSchema = new mongoose.Schema(
           duration: String
         }
       ],
-      totalCost: Number
+      totalCost: Number,
+      discount: Number,
+      paymentMode: String
     }
   },
   { timestamps: true }

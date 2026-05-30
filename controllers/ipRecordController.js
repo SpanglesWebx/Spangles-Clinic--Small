@@ -1,4 +1,23 @@
 import IPRecord from "../models/IPRecord.js";
+import mongoose from "mongoose";
+import LabRequest from "../models/LabRequest.js";
+import { ScanBill, ScanCatalog } from "../models/Scan.js";
+import LabCatalog from "../models/LabCatalog.js";
+import Patient from "../models/Patient.js";
+import Appointment from "../models/Appointment.js";
+import Prescription from "../models/Prescription.js";
+import Doctor from "../models/Doctor.js";
+
+// Fetch all IP Records
+export const getAllIPRecords = async (req, res) => {
+  try {
+    const records = await IPRecord.find({});
+    res.status(200).json(records);
+  } catch (error) {
+    console.error("Error fetching all IP records:", error);
+    res.status(500).json({ message: "Server error fetching all IP records" });
+  }
+};
 
 // Fetch IP Record for a patient, creating it dynamically if it doesn't exist
 export const getIPRecord = async (req, res) => {
@@ -95,7 +114,7 @@ export const addTreatment = async (req, res) => {
 export const dischargePatient = async (req, res) => {
   try {
     const { ipNumber } = req.params;
-    const { patientId, summary, medications, totalCost } = req.body;
+    const { patientId, summary, medications, totalCost, discount, paymentMode } = req.body;
 
     const record = await IPRecord.findOneAndUpdate(
       { ipNumber },
@@ -107,7 +126,9 @@ export const dischargePatient = async (req, res) => {
             date: new Date(),
             summary,
             medications,
-            totalCost: Number(totalCost) || 0
+            totalCost: Number(totalCost) || 0,
+            discount: Number(discount) || 0,
+            paymentMode: paymentMode || "Cash"
           }
         }
       },
@@ -127,14 +148,39 @@ export const addPrescription = async (req, res) => {
     const { ipNumber } = req.params;
     const { patientId, medicineName, dosage, routine, duration } = req.body;
 
+    const newPrescId = new mongoose.Types.ObjectId();
     const record = await IPRecord.findOneAndUpdate(
       { ipNumber },
       { 
         $setOnInsert: { patientId, status: 'Admitted' },
-        $push: { prescriptions: { medicineName, dosage, routine, duration, status: 'Pending' } }
+        $push: { prescriptions: { _id: newPrescId, medicineName, dosage, routine, duration, status: 'Pending' } }
       },
       { new: true, upsert: true }
     );
+
+    // Sync to global Prescription queue for Pharmacy (by pushing to Appointment)
+    try {
+      const patient = await Patient.findOne({ patientId });
+      const appt = await Appointment.findOne({ ipNumber }) || await Appointment.findOne({ "patient.patientId": patientId, "patient.patientType": "In Patient" }).sort({ createdAt: -1 });
+      
+      if (patient && appt) {
+        // Push the same prescription into the Appointment document so the Pharmacy page can see it
+        await Appointment.findByIdAndUpdate(appt._id, {
+          $push: {
+            prescriptions: {
+              _id: newPrescId,
+              medicineName,
+              category: "Tablet",
+              duration: { days: duration, timing: routine },
+              routine,
+              status: "Pending"
+            }
+          }
+        });
+      }
+    } catch (err) {
+      console.error("Error syncing to Appointment model", err);
+    }
 
     res.status(201).json({ success: true, record });
   } catch (error) {
@@ -170,16 +216,66 @@ export const updatePrescriptionStatus = async (req, res) => {
 export const addLabRequest = async (req, res) => {
   try {
     const { ipNumber } = req.params;
-    const { patientId, testName } = req.body;
+    const { patientId, testName, type } = req.body;
 
+    const newTestId = new mongoose.Types.ObjectId();
     const record = await IPRecord.findOneAndUpdate(
       { ipNumber },
       { 
         $setOnInsert: { patientId, status: 'Admitted' },
-        $push: { labRequests: { testName, status: 'Pending' } }
+        $push: { labRequests: { _id: newTestId, testName, status: 'Pending' } }
       },
       { new: true, upsert: true }
     );
+
+    // Sync to LabRequest or ScanBill collections for Queues and Billing
+    try {
+      const patient = await Patient.findOne({ patientId });
+      const appt = await Appointment.findOne({ ipNumber }) || await Appointment.findOne({ "patient.patientId": patientId, "patient.patientType": "In Patient" }).sort({ createdAt: -1 });
+
+      if (type === "Scan") {
+        const scanMatched = await ScanCatalog.findOne({ name: { $regex: new RegExp(testName, "i") } });
+        await ScanBill.create({
+          id: `SCAN-${Math.floor(1000 + Math.random() * 9000)}`,
+          appointmentId: appt ? appt._id : null,
+          scanId: newTestId,
+          patientId: patientId,
+          patientName: patient ? patient.patientName : "Unknown",
+          age: patient ? patient.age : "-",
+          gender: patient ? patient.gender : "Male",
+          doctorName: appt && appt.doctor ? appt.doctor.doctorName : "IP Doctor",
+          scanCatalogId: scanMatched ? scanMatched._id : null,
+          scanCode: scanMatched ? scanMatched.code : "SCAN-GEN",
+          scanName: testName,
+          department: scanMatched ? scanMatched.department : "Radiology",
+          price: scanMatched ? scanMatched.price : 500,
+          status: "Pending Billing",
+          importedId: `IPREC-${ipNumber}-${newTestId.toString()}`,
+          visitId: appt ? appt.visitId : ""
+        });
+      } else {
+        const labMatched = await LabCatalog.findOne({ name: { $regex: new RegExp(testName, "i") } });
+        await LabRequest.create({
+          id: `REQ-${Math.floor(1000 + Math.random() * 9000)}`,
+          appointmentId: appt ? appt._id : null,
+          labTestId: newTestId,
+          patientId: patientId,
+          patientName: patient ? patient.patientName : "Unknown",
+          age: patient ? patient.age : "-",
+          gender: patient ? patient.gender : "Male",
+          doctorName: appt && appt.doctor ? appt.doctor.doctorName : "IP Doctor",
+          testCode: labMatched ? labMatched.code : "LAB-GEN",
+          testName: testName,
+          price: labMatched ? labMatched.price : 200,
+          sample: labMatched ? labMatched.sample : "Blood",
+          status: "Pending Billing",
+          importedId: `IPREC-${ipNumber}-${newTestId.toString()}`,
+          visitId: appt ? appt.visitId : ""
+        });
+      }
+    } catch (err) {
+      console.error("Error syncing to Lab/Scan queue", err);
+    }
 
     res.status(201).json({ success: true, record });
   } catch (error) {

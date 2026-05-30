@@ -1,5 +1,6 @@
 import express from "express";
 import {
+  getAllIPRecords,
   getIPRecord,
   addVitals,
   addRound,
@@ -13,6 +14,7 @@ import {
 
 const router = express.Router();
 
+router.get("/", getAllIPRecords);
 router.get("/:ipNumber", getIPRecord);
 router.post("/:ipNumber/vitals", addVitals);
 router.post("/:ipNumber/rounds", addRound);

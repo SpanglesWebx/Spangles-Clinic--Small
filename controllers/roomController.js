@@ -1,5 +1,6 @@
 import Room from "../models/Room.js";
 import RoomBooking from "../models/RoomBooking.js";
+import IPRecord from "../models/IPRecord.js";
 
 // Helper to update cleaning status based on time
 const updateCleaningStatuses = async () => {
@@ -80,6 +81,16 @@ export const allocateRoom = async (req, res) => {
                 category: room.category
             });
             await booking.save();
+
+            const ipNumber = `IP-${patientId.substring(0, 6)}`.toUpperCase();
+            await IPRecord.findOneAndUpdate(
+                { ipNumber },
+                { 
+                    $setOnInsert: { patientId, status: 'Admitted' },
+                    $set: { roomNo: room.id, ward: room.category || room.type || 'General Ward' }
+                },
+                { upsert: true }
+            );
 
             res.json({ success: true, room, booking });
         } else {

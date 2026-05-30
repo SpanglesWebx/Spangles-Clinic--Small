@@ -205,9 +205,25 @@ export const updateAppointment = async (req, res) => {
   try {
     const updateData = { ...req.body };
 
+    const existingA = await Appointment.findById(req.params.id);
+    if (!existingA) return res.status(404).json({ message: "Not found" });
+
     // ⭐ If OP Nurse sends vitals, automatically move to "Yet to Consult"
     if (req.body.vitals) {
       updateData.status = "Yet to Consult";
+    }
+
+    // ⭐ If changing to In Patient, assign a unique ipNumber if missing
+    if (updateData.patient && updateData.patient.patientType === "In Patient") {
+      if (!existingA.ipNumber) {
+        let ipCounter = await Counter.findOne({ key: "ipNumber" });
+        if (!ipCounter) {
+          ipCounter = await Counter.create({ key: "ipNumber", seq: 1001 }); // start from 1001
+        } else {
+          ipCounter = await Counter.findOneAndUpdate({ key: "ipNumber" }, { $inc: { seq: 1 } }, { new: true });
+        }
+        updateData.ipNumber = `IP-${ipCounter.seq}`;
+      }
     }
 
     // Clean subdocuments from invalid ObjectIds (like UUIDs) to prevent CastError
