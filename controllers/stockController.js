@@ -20,6 +20,66 @@ async function getOrInitProductSeq() {
 // BILLABLE STOCK CRUD
 // ─────────────────────────────────────────────
 
+export const addGRNStock = async (req, res) => {
+  try {
+    const { items, receivedDate } = req.body;
+    if (!items || !Array.isArray(items)) {
+      return res.status(400).json({ message: "Invalid items array" });
+    }
+
+    const { NonBillStock } = await import("../models/Stock.js"); 
+
+    for (const item of items) {
+      if (!item.productCode) continue;
+
+      const batchNum = item.batchNumber || item.batch || "";
+      const expiry = (item.expiryDate || item.expiry) ? new Date(item.expiryDate || item.expiry) : null;
+      const purchasePrice = Number(item.purchasePrice || item.cost || item.rate) || 0;
+      const gst = Number(item.gstPercent || item.gst) || 0;
+      const qtyToAdd = Number(item.totalQty || item.quantity) || 0;
+
+      // Try finding in Billable Stock
+      let stock = await Stock.findOne({ productCode: item.productCode });
+      let isNonBill = false;
+
+      if (!stock) {
+        // If not found, try NonBillable Stock
+        stock = await NonBillStock.findOne({ productCode: item.productCode });
+        isNonBill = true;
+      }
+
+      if (stock) {
+        const existingBatchIndex = batchNum ? stock.batches.findIndex(b => b.batchNumber === batchNum) : -1;
+
+        if (existingBatchIndex >= 0) {
+          // Update existing batch
+          stock.batches[existingBatchIndex].quantity = (stock.batches[existingBatchIndex].quantity || 0) + qtyToAdd;
+          stock.batches[existingBatchIndex].purchasePrice = purchasePrice;
+          if (expiry) stock.batches[existingBatchIndex].expiryDate = expiry;
+          stock.batches[existingBatchIndex].gstPercent = gst;
+        } else {
+          // Create new batch
+          stock.batches.push({
+            batchNumber: batchNum,
+            expiryDate: expiry,
+            stockedDate: receivedDate ? new Date(receivedDate) : new Date(),
+            purchasePrice: purchasePrice,
+            salesPrice: purchasePrice, // fallback until user sets sale rate
+            mrp: purchasePrice, // fallback
+            gstPercent: gst,
+            quantity: qtyToAdd,
+          });
+        }
+        await stock.save();
+      }
+    }
+
+    res.json({ message: "Stock successfully updated from GRN" });
+  } catch (e) {
+    res.status(500).json({ message: e.message });
+  }
+};
+
 export const createStock = async (req, res) => {
   try {
     await getOrInitProductSeq();

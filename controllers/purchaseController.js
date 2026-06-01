@@ -35,15 +35,16 @@ export const getNextPurchaseOrderNo = async (_req, res) => {
 /* ✅ CREATE PURCHASE */
 export const createPurchase = async (req, res) => {
   try {
-    await getOrInitPurchaseSeq();
-
-    const c = await Counter.findOneAndUpdate(
-      { key: "purchase" },
-      { $inc: { seq: 1 } },
-      { new: true }
-    );
-
-    const purchaseOrderNo = `PO-${pad4(c.seq)}`;
+    let purchaseOrderNo = req.body.purchaseOrderNo;
+    if (!purchaseOrderNo) {
+      await getOrInitPurchaseSeq();
+      const c = await Counter.findOneAndUpdate(
+        { key: "purchase" },
+        { $inc: { seq: 1 } },
+        { new: true }
+      );
+      purchaseOrderNo = `PO-${pad4(c.seq)}`;
+    }
 
     // 🔹 1. CALCULATE TOTALS
     const items = req.body.items || [];
@@ -58,9 +59,10 @@ export const createPurchase = async (req, res) => {
       totalItems,
     });
 
-    /* 🔹 3. UPDATE STOCK QUANTITY */
-    for (const item of items) {
-      if (!item.productCode) continue;
+    /* 🔹 3. UPDATE STOCK QUANTITY (Only if not explicitly skipped) */
+    if (!req.body.skipStockUpdate) {
+      for (const item of items) {
+        if (!item.productCode) continue;
 
       let stock = await Stock.findOne({ productCode: item.productCode });
 
@@ -120,6 +122,7 @@ export const createPurchase = async (req, res) => {
         await stock.save();
       }
     }
+    }
 
     res.status(201).json(purchase);
   } catch (e) {
@@ -134,6 +137,24 @@ export const listPurchases = async (_req, res) => {
     .sort({ createdAt: -1 });
 
   res.json(purchases);
+};
+
+/* ✅ UPDATE PURCHASE */
+export const updatePurchase = async (req, res) => {
+  try {
+    const purchase = await Purchase.findByIdAndUpdate(
+      req.params.id,
+      { ...req.body },
+      { new: true }
+    );
+
+    if (!purchase)
+      return res.status(404).json({ message: "Purchase not found" });
+
+    res.json(purchase);
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
 };
 
 /* ✅ GET PURCHASE BY ID */
@@ -160,6 +181,24 @@ export const updatePurchasePayment = async (req, res) => {
         paymentStatus: req.body.paymentStatus,
         paidAmount: req.body.paidAmount,
       },
+      { new: true }
+    );
+
+    if (!purchase)
+      return res.status(404).json({ message: "Purchase not found" });
+
+    res.json(purchase);
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
+};
+
+/* ✅ UPDATE STATUS BY PO NUMBER */
+export const updatePurchaseStatusByPONumber = async (req, res) => {
+  try {
+    const purchase = await Purchase.findOneAndUpdate(
+      { purchaseOrderNo: req.params.poNumber },
+      { status: req.body.status },
       { new: true }
     );
 

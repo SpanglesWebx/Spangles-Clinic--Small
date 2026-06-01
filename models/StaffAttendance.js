@@ -5,6 +5,7 @@ const staffAttendanceSchema = new mongoose.Schema(
     staffId: { type: String, required: true },
     staffName: { type: String },
     department: { type: String },
+    designation: { type: String, default: "" },
     date: { type: String, required: true }, // "YYYY-MM-DD"
     month: { type: Number }, // 1-12
     year: { type: Number },

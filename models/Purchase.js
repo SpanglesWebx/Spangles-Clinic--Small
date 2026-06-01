@@ -12,6 +12,8 @@ const purchaseItemSchema = new mongoose.Schema(
     expiryDate: Date,             // EXP DATE
 
     qty: Number,                  // QTY
+    unitsPerStrip: Number,        // Units Per Strip (Unit size)
+    stripCount: Number,           // Number of strips
     free: Number,                 // FREE
     unit: String,                 // UNIT
     totalQty: Number,             // T.QTY
@@ -58,6 +60,13 @@ const purchaseSchema = new mongoose.Schema(
     /* 🔹 AMOUNT */
     totalItems: { type: Number, default: 0 },
     billAmount: { type: Number, default: 0 },
+
+    /* 🔹 STATUS */
+    status: {
+      type: String,
+      enum: ["Draft", "Sent", "Received"],
+      default: "Draft"
+    },
   },
   { timestamps: true }
 );

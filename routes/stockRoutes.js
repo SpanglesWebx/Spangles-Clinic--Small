@@ -1,6 +1,7 @@
 import express from "express";
 import {
   // Stock CRUD
+  addGRNStock,
   createStock,
   listStocks,
   getNextProductCode,
@@ -12,6 +13,7 @@ import {
 
 const router = express.Router();
 
+router.post("/add-grn-stock", addGRNStock);
 router.get("/next-code", getNextProductCode);
 router.post("/", createStock);
 router.get("/", listStocks);
