@@ -20,6 +20,7 @@ import nonBillStockRoutes from "./routes/nonBillStockRoutes.js";
 import supplierRoutes from "./routes/supplierRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
 import saleBillRoutes from "./routes/saleBillRoutes.js";
+import purchaseOrderRoutes from "./routes/purchaseOrderRoutes.js";
 
 import roomRoutes from "./routes/roomRoutes.js";
 import prescriptionRoutes from "./routes/prescriptionRoutes.js";
@@ -85,6 +86,7 @@ app.use("/api/stock-master", stockMasterRoutes);
 app.use("/api/non-bill-stocks", nonBillStockRoutes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);
+app.use("/api/purchase-orders", purchaseOrderRoutes);
 app.use("/api/sale-bills", saleBillRoutes);
 app.use("/api/rooms", roomRoutes);
 app.post("/api/allocate", (req, res) => res.redirect(307, "/api/rooms/allocate"));
