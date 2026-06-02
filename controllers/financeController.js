@@ -2,6 +2,7 @@ import Appointment from "../models/Appointment.js";
 import SaleBill from "../models/SaleBill.js";
 import LabRequest from "../models/LabRequest.js";
 import { ScanBill } from "../models/Scan.js";
+import IPRecord from "../models/IPRecord.js";
 import Expense from "../models/Expense.js";
 import StaffPayroll from "../models/StaffPayroll.js";
 import Purchase from "../models/Purchase.js";
@@ -9,15 +10,20 @@ import Purchase from "../models/Purchase.js";
 // Helper function to build date filter
 const buildDateFilter = (startDate, endDate, dateField = "createdAt") => {
   const filter = {};
+  
   if (startDate && endDate) {
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
     filter[dateField] = {
       $gte: new Date(startDate),
-      $lte: new Date(endDate),
+      $lte: end,
     };
   } else if (startDate) {
     filter[dateField] = { $gte: new Date(startDate) };
   } else if (endDate) {
-    filter[dateField] = { $lte: new Date(endDate) };
+    const end = new Date(endDate);
+    end.setHours(23, 59, 59, 999);
+    filter[dateField] = { $lte: end };
   }
   return filter;
 };
@@ -28,10 +34,12 @@ export const getFinancialSummary = async (req, res) => {
 
     // --- INCOME ---
     
-    // 1. Appointment Billing (Services fees)
+    // 1. Appointment Billing (Services fees & Consultation fees)
     const appointments = await Appointment.find(buildDateFilter(startDate, endDate));
     let appointmentIncome = 0;
+    let consultationIncome = 0;
     appointments.forEach((appt) => {
+      consultationIncome += Number(appt.consultationFee) || 0;
       if (appt.services && appt.services.length > 0) {
         appt.services.forEach((service) => {
           appointmentIncome += Number(service.fee) || 0;
@@ -40,24 +48,43 @@ export const getFinancialSummary = async (req, res) => {
     });
 
     // 2. Pharmacy Sales (SaleBill grandTotal)
-    const saleBills = await SaleBill.find(buildDateFilter(startDate, endDate, "billDate"));
+    const saleBillFilter = buildDateFilter(startDate, endDate, "billDate");
+    saleBillFilter.status = "Saved"; // Only include finalized bills
+    const saleBills = await SaleBill.find(saleBillFilter);
     const pharmacyIncome = saleBills.reduce((acc, bill) => acc + (Number(bill.grandTotal) || 0), 0);
 
     // 3. Lab Requests
-    const labRequests = await LabRequest.find(buildDateFilter(startDate, endDate, "requestedDate"));
+    const labFilter = buildDateFilter(startDate, endDate, "requestedDate");
+    labFilter.payId = { $exists: true, $ne: null }; // Only paid ones
+    const labRequests = await LabRequest.find(labFilter);
     const labIncome = labRequests.reduce((acc, lab) => acc + (Number(lab.price) || 0), 0);
 
     // 4. Scan Requests
-    const scans = await ScanBill.find(buildDateFilter(startDate, endDate, "requestedDate"));
+    const scanFilter = buildDateFilter(startDate, endDate, "requestedDate");
+    scanFilter.payId = { $exists: true, $ne: null }; // Only paid ones
+    const scans = await ScanBill.find(scanFilter);
     const scanIncome = scans.reduce((acc, scan) => acc + (Number(scan.price) || 0), 0);
 
-    const totalIncome = appointmentIncome + pharmacyIncome + labIncome + scanIncome;
+    // 5. In-Patient Discharge Billing
+    const ipFilter = buildDateFilter(startDate, endDate, "discharge.date");
+    ipFilter.status = "Discharged";
+    const ipRecords = await IPRecord.find(ipFilter);
+    const dischargeIncome = ipRecords.reduce((acc, record) => {
+      const cost = Number(record.discharge?.totalCost) || 0;
+      const discount = Number(record.discharge?.discount) || 0;
+      return acc + (cost - discount);
+    }, 0);
+
+    const totalIncome = consultationIncome + appointmentIncome + pharmacyIncome + labIncome + scanIncome + dischargeIncome;
+
+    const unifiedBillingIncome = labIncome + scanIncome;
 
     const incomeBreakdown = [
-      { category: "Billing (Consultation/Services)", amount: appointmentIncome },
+      { category: "Consultation Fees", amount: consultationIncome },
+      { category: "Service Fees", amount: appointmentIncome },
       { category: "Pharmacy Sales", amount: pharmacyIncome },
-      { category: "Lab Tests", amount: labIncome },
-      { category: "Scans", amount: scanIncome },
+      { category: "Unified Billing", amount: unifiedBillingIncome },
+      { category: "In-Patient Discharge", amount: dischargeIncome },
     ];
 
 
@@ -114,6 +141,7 @@ export const getFinancialSummary = async (req, res) => {
         saleBills,
         labRequests,
         scans,
+        ipRecords,
         manualExpenses,
         payrolls,
         purchases

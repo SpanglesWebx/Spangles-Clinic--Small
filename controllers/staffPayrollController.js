@@ -2,8 +2,6 @@ import StaffPayroll from "../models/StaffPayroll.js";
 import StaffAttendance from "../models/StaffAttendance.js";
 import Staff from "../models/Staff.js";
 
-const WORKING_DAYS = 26;
-
 // Generate (or regenerate) payroll for a given month/year
 export const generatePayroll = async (req, res) => {
   try {
@@ -14,6 +12,19 @@ export const generatePayroll = async (req, res) => {
     if (department) staffFilter.department = department;
     const allStaff = await Staff.find(staffFilter);
 
+    // Calculate total exact days in the given month/year
+    const totalDaysInMonth = new Date(Number(year), Number(month), 0).getDate();
+    let WORKING_DAYS = totalDaysInMonth;
+
+    // If generating for the current month, only calculate up to YESTERDAY
+    const today = new Date();
+    const isCurrentMonth = today.getMonth() + 1 === Number(month) && today.getFullYear() === Number(year);
+    
+    if (isCurrentMonth) {
+      const currentDay = today.getDate();
+      WORKING_DAYS = Math.max(0, currentDay - 1);
+    }
+
     const results = [];
 
     for (const s of allStaff) {
@@ -23,17 +34,21 @@ export const generatePayroll = async (req, res) => {
         year: Number(year),
       });
 
-      const markedAbsent = attendanceRecords.filter((r) => r.status === "Absent").length;
+      // Since default is Absent, we ONLY count explicit Present records
+      const actualPresentDays = attendanceRecords.filter((r) => r.status === "Present").length;
       const halfDays = attendanceRecords.filter((r) => r.status === "Half Day").length;
       const leaveDays = attendanceRecords.filter((r) => r.status === "Leave").length;
       
-      const absentDays = markedAbsent;
-      const presentDays = WORKING_DAYS - absentDays - halfDays - leaveDays;
+      // Leave days are paid, half days are half paid
+      const paidDays = actualPresentDays + leaveDays + (halfDays * 0.5);
+      
+      // Absent days is just the rest of the working days up to yesterday
+      const absentDays = Math.max(0, WORKING_DAYS - paidDays);
 
-      const perDay = s.baseSalary / WORKING_DAYS;
-      const earnedSalary = (presentDays + halfDays * 0.5) * perDay;
-      const deductions = Math.max(0, absentDays) * perDay;
-      const netPay = Math.max(0, earnedSalary - deductions);
+      const perDay = s.baseSalary / totalDaysInMonth;
+      const earnedSalary = paidDays * perDay;
+      const deductions = absentDays * perDay;
+      const netPay = Math.max(0, earnedSalary); // Net pay is just earned salary, no double deduction
 
       const payroll = await StaffPayroll.findOneAndUpdate(
         { staffId: s.staffId, month: Number(month), year: Number(year) },
@@ -45,8 +60,8 @@ export const generatePayroll = async (req, res) => {
           month: Number(month),
           year: Number(year),
           workingDays: WORKING_DAYS,
-          presentDays,
-          absentDays: Math.max(0, absentDays),
+          presentDays: actualPresentDays,
+          absentDays: absentDays,
           halfDays,
           leaveDays,
           baseSalary: s.baseSalary,

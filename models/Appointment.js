@@ -58,6 +58,7 @@ const appointmentSchema = new mongoose.Schema(
 
     reason: [{ type: String }],
     notes: { type: String },
+    consultationFee: { type: Number, default: 0 },
 
     status: {
       type: String,
