@@ -35,3 +35,22 @@ export const toggle = async (req, res) => {
   await r.save();
   res.json(r);
 };
+
+export const update = async (req, res) => {
+  try {
+    const { name, permissions } = req.body;
+    const r = await Role.findById(req.params.id);
+    if (!r) return res.status(404).json({ message: "Role not found" });
+
+    if (name) r.name = name;
+    if (permissions) r.permissions = permissions;
+    
+    await r.save();
+    res.json(r);
+  } catch (err) {
+    if (err.code === 11000) {
+      return res.status(400).json({ message: "Role name already exists." });
+    }
+    res.status(500).json({ message: "Server error." });
+  }
+};

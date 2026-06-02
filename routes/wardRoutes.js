@@ -1,5 +1,5 @@
 import express from "express";
-import { list, create, toggle } from "../controllers/unitController.js";
+import { list, create, toggle } from "../controllers/wardController.js";
 
 const router = express.Router();
 

@@ -6,6 +6,7 @@ export const getAttendanceByDate = async (req, res) => {
   try {
     const { date, department } = req.query;
     if (!date) return res.status(400).json({ message: "date is required" });
+    console.log("HIT GET ATTENDANCE", date);
 
     // Get all active staff
     const staffFilter = { status: "Active" };
@@ -27,10 +28,9 @@ export const getAttendanceByDate = async (req, res) => {
             department: s.department,
             designation: s.designation,
             date,
-            status: "Absent",
+            status: "",
             checkIn: "",
             checkOut: "",
-            _id: null,
           };
     });
 

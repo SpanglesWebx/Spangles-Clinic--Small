@@ -1,4 +1,4 @@
-import Unit from "../models/Unit.js";
+import Unit from "../models/Ward.js";
 import Counter from "../models/Counter.js";
 
 const getNextSequence = async (name) => {
@@ -11,7 +11,9 @@ const getNextSequence = async (name) => {
 };
 
 export const list = async (req, res) => {
-  const units = await Unit.find().sort({ createdAt: 1 });
+  const { type } = req.query;
+  const filter = type ? { type } : {};
+  const units = await Unit.find(filter).sort({ createdAt: 1 });
   
   // Auto-backfill missing unitIds
   for (let u of units) {
@@ -30,7 +32,8 @@ export const create = async (req, res) => {
   try {
     const seq = await getNextSequence("unit");
     const unitId = `U${seq.toString().padStart(3, "0")}`;
-    const u = await Unit.create({ unitId, name: req.body.name });
+    const { name, type } = req.body;
+    const u = await Unit.create({ unitId, name, type: type || 'Ward' });
     res.json(u);
   } catch (err) {
     if (err.code === 11000) return res.status(400).json({ message: "Unit already exists" });

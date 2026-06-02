@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import Nurse, { NurseDesignation } from "../models/Nurse.js";
 import Counter from "../models/Counter.js";
-import Unit from "../models/Unit.js";
+import Unit from "../models/Ward.js";
 import Role from "../models/Role.js";
 const pad4 = (n) => n.toString().padStart(4, "0");
 

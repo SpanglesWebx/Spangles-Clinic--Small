@@ -12,7 +12,7 @@ import opdoctorRoutes from "./routes/opdoctorRoutes.js"
 import departmentRoutes from "./routes/departmentRoutes.js";
 import designationRoutes from "./routes/designationRoutes.js";
 import roleRoutes from "./routes/roleRoutes.js";
-import unitRoutes from "./routes/unitRoutes.js";
+import wardRoutes from "./routes/wardRoutes.js";
 import ipRecordRoutes from "./routes/ipRecordRoutes.js";
 import stockRoutes from "./routes/stockRoutes.js";
 import stockMasterRoutes from "./routes/stockMasterRoutes.js";
@@ -31,6 +31,11 @@ import nurseDutyRoutes from "./routes/nurseDutyRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import staffAttendanceRoutes from "./routes/staffAttendanceRoutes.js";
 import staffPayrollRoutes from "./routes/staffPayrollRoutes.js";
+import hrmDepartmentRoutes from "./routes/hrmDepartmentRoutes.js";
+import hrmDesignationRoutes from "./routes/hrmDesignationRoutes.js";
+import staffDutyRoutes from "./routes/staffDutyRoutes.js";
+import expenseRoutes from "./routes/expenseRoutes.js";
+import financeRoutes from "./routes/financeRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -79,7 +84,7 @@ app.use("/api/opdoctor", opdoctorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
 app.use("/api/roles", roleRoutes);
-app.use("/api/units", unitRoutes);
+app.use("/api/units", wardRoutes);
 app.use("/api/ip-records", ipRecordRoutes);
 app.use("/api/stocks", stockRoutes);
 app.use("/api/stock-master", stockMasterRoutes);
@@ -103,6 +108,12 @@ app.use("/api/nurse-duty", nurseDutyRoutes);
 app.use("/api/hrm/staff", staffRoutes);
 app.use("/api/hrm/attendance", staffAttendanceRoutes);
 app.use("/api/hrm/payroll", staffPayrollRoutes);
+app.use("/api/hrm-departments", hrmDepartmentRoutes);
+app.use("/api/hrm-designations", hrmDesignationRoutes);
+app.use("/api/staff-duty", staffDutyRoutes);
+
+app.use("/api/expenses", expenseRoutes);
+app.use("/api/finance", financeRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

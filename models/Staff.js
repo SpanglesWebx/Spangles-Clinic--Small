@@ -31,7 +31,7 @@ const staffSchema = new mongoose.Schema(
     phone: { type: String },
     email: { type: String },
     address: { type: String },
-    department: { type: String, enum: DEPARTMENTS, required: true },
+    department: { type: String, required: true },
     designation: { type: String, required: true },
     joiningDate: { type: Date },
     employmentType: {

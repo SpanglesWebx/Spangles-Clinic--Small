@@ -23,10 +23,12 @@ export const generatePayroll = async (req, res) => {
         year: Number(year),
       });
 
-      const presentDays = attendanceRecords.filter((r) => r.status === "Present").length;
+      const markedAbsent = attendanceRecords.filter((r) => r.status === "Absent").length;
       const halfDays = attendanceRecords.filter((r) => r.status === "Half Day").length;
       const leaveDays = attendanceRecords.filter((r) => r.status === "Leave").length;
-      const absentDays = WORKING_DAYS - presentDays - halfDays - leaveDays;
+      
+      const absentDays = markedAbsent;
+      const presentDays = WORKING_DAYS - absentDays - halfDays - leaveDays;
 
       const perDay = s.baseSalary / WORKING_DAYS;
       const earnedSalary = (presentDays + halfDays * 0.5) * perDay;
