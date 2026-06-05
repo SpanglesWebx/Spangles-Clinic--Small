@@ -27,6 +27,8 @@ const scanRequestSchema = new mongoose.Schema({
   visitId: { type: String },
   payId: { type: String },
   orderId: { type: String },
+  paymentMode: { type: String, default: "Cash" },
+  bankAccountId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankAccount', default: null },
   resultDate: { type: Date },
   findings: { type: String, default: "" },
   importedId: { type: String, unique: true, sparse: true }  // for deduplication

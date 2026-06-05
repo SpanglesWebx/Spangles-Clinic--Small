@@ -13,11 +13,14 @@ const labRequestSchema = new mongoose.Schema({
   testName: { type: String, required: true },
   price: { type: Number, required: true },
   sample: { type: String },
+  ledgerCategory: { type: String }, // To map to ledger
   status: { type: String, default: "Pending" }, // Pending, Sample Collected, Resulted, Completed
   requestedDate: { type: Date, default: Date.now },
   visitId: { type: String },
   payId: { type: String },
   orderId: { type: String },
+  paymentMode: { type: String, default: "Cash" },
+  bankAccountId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankAccount', default: null },
   resultValue: { type: String },
   resultFlag: { type: String },
   subResults: [

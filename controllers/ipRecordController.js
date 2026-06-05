@@ -114,7 +114,7 @@ export const addTreatment = async (req, res) => {
 export const dischargePatient = async (req, res) => {
   try {
     const { ipNumber } = req.params;
-    const { patientId, summary, medications, totalCost, discount, paymentMode } = req.body;
+    const { patientId, summary, medications, totalCost, discount, paymentMode, bankAccountId } = req.body;
 
     const record = await IPRecord.findOneAndUpdate(
       { ipNumber },
@@ -128,7 +128,8 @@ export const dischargePatient = async (req, res) => {
             medications,
             totalCost: Number(totalCost) || 0,
             discount: Number(discount) || 0,
-            paymentMode: paymentMode || "Cash"
+            paymentMode: paymentMode || "Cash",
+            bankAccountId: bankAccountId || null
           }
         }
       },

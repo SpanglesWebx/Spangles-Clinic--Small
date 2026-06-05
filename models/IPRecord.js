@@ -67,7 +67,8 @@ const ipRecordSchema = new mongoose.Schema(
       ],
       totalCost: Number,
       discount: Number,
-      paymentMode: String
+      paymentMode: String,
+      bankAccountId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankAccount', default: null }
     }
   },
   { timestamps: true }

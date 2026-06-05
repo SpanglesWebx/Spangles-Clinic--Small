@@ -36,6 +36,7 @@ import hrmDesignationRoutes from "./routes/hrmDesignationRoutes.js";
 import staffDutyRoutes from "./routes/staffDutyRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import financeRoutes from "./routes/financeRoutes.js";
+import ledgerRoutes from "./routes/ledgerRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -114,6 +115,7 @@ app.use("/api/staff-duty", staffDutyRoutes);
 
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/finance", financeRoutes);
+app.use("/api/ledger", ledgerRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

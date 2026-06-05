@@ -60,6 +60,10 @@ const purchaseSchema = new mongoose.Schema(
     /* 🔹 AMOUNT */
     totalItems: { type: Number, default: 0 },
     billAmount: { type: Number, default: 0 },
+    paymentStatus: { type: String, default: "Unpaid" },
+    paidAmount: { type: Number, default: 0 },
+    paymentMode: { type: String, default: "Cash" },
+    bankAccountId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankAccount', default: null },
 
     /* 🔹 STATUS */
     status: {

@@ -175,12 +175,16 @@ export const getPurchaseById = async (req, res) => {
 /* ✅ UPDATE PAYMENT */
 export const updatePurchasePayment = async (req, res) => {
   try {
+    const updateFields = {
+      paymentStatus: req.body.paymentStatus,
+      paidAmount: req.body.paidAmount,
+    };
+    if (req.body.paymentMode !== undefined) updateFields.paymentMode = req.body.paymentMode;
+    if (req.body.bankAccountId !== undefined) updateFields.bankAccountId = req.body.bankAccountId || null;
+
     const purchase = await Purchase.findByIdAndUpdate(
       req.params.id,
-      {
-        paymentStatus: req.body.paymentStatus,
-        paidAmount: req.body.paidAmount,
-      },
+      updateFields,
       { new: true }
     );
 

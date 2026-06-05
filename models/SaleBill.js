@@ -38,7 +38,8 @@ const saleBillSchema = new mongoose.Schema(
     totalGst:     Number,
     grandTotal:   Number,
 
-    paymentMode:  { type: String, enum: ["Cash", "Card", "UPI", "Other"], default: "Cash" },
+    paymentMode:  { type: String, enum: ["Cash", "Card", "UPI", "Bank Transfer", "Cheque", "Other"], default: "Cash" },
+    bankAccountId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankAccount', default: null },
     amountPaid:   Number,
     balanceAmt:   Number,
 

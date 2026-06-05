@@ -12,7 +12,7 @@ const expenseSchema = new mongoose.Schema(
     amount: { type: Number, required: true },
     paymentMethod: {
       type: String,
-      enum: ["Cash", "Card", "UPI", "Bank Transfer", "Other"],
+      enum: ["Cash", "Card", "UPI", "Bank Transfer", "Petty Cash", "Other"],
       default: "Cash",
     },
     date: { type: Date, default: Date.now },
