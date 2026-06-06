@@ -39,7 +39,7 @@ router.get("/names", async (_req, res) => {
   try {
     const docs = await Doctor.find(
       { status: "Active" },
-      "doctorId doctorName department workingTimings status"
+      "doctorId doctorName department workingTimings status surgeryFeePerCase anesthesiaFeePerCase"
     );
     res.json(docs);
   } catch (err) {

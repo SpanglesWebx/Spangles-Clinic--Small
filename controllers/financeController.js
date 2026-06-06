@@ -80,11 +80,11 @@ export const getFinancialSummary = async (req, res) => {
     const unifiedBillingIncome = labIncome + scanIncome;
 
     const incomeBreakdown = [
-      { category: "Consultation Fees", amount: consultationIncome },
-      { category: "Service Fees", amount: appointmentIncome },
-      { category: "Pharmacy Sales", amount: pharmacyIncome },
+      { category: "Appointment", amount: consultationIncome },
+      { category: "OP Billing", amount: appointmentIncome },
+      { category: "Pharmacy", amount: pharmacyIncome },
       { category: "Unified Billing", amount: unifiedBillingIncome },
-      { category: "In-Patient Discharge", amount: dischargeIncome },
+      { category: "IP Billing", amount: dischargeIncome },
     ];
 
 

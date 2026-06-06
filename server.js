@@ -21,6 +21,7 @@ import supplierRoutes from "./routes/supplierRoutes.js";
 import purchaseRoutes from "./routes/purchaseRoutes.js";
 import saleBillRoutes from "./routes/saleBillRoutes.js";
 import purchaseOrderRoutes from "./routes/purchaseOrderRoutes.js";
+import feeRoutes from "./routes/feeRoutes.js";
 
 import roomRoutes from "./routes/roomRoutes.js";
 import prescriptionRoutes from "./routes/prescriptionRoutes.js";
@@ -37,6 +38,7 @@ import staffDutyRoutes from "./routes/staffDutyRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import financeRoutes from "./routes/financeRoutes.js";
 import ledgerRoutes from "./routes/ledgerRoutes.js";
+import otRoutes from "./routes/otRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -116,6 +118,8 @@ app.use("/api/staff-duty", staffDutyRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/finance", financeRoutes);
 app.use("/api/ledger", ledgerRoutes);
+app.use("/api/ot", otRoutes);
+app.use("/api/fees", feeRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

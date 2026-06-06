@@ -22,7 +22,7 @@ export const generatePayroll = async (req, res) => {
     
     if (isCurrentMonth) {
       const currentDay = today.getDate();
-      WORKING_DAYS = Math.max(0, currentDay - 1);
+      WORKING_DAYS = currentDay;
     }
 
     const results = [];
@@ -34,42 +34,53 @@ export const generatePayroll = async (req, res) => {
         year: Number(year),
       });
 
-      // Since default is Absent, we ONLY count explicit Present records
-      const actualPresentDays = attendanceRecords.filter((r) => r.status === "Present").length;
+      // Since default is now Present, we count explicit Absent, Half Day, Leave
+      const explicitAbsent = attendanceRecords.filter((r) => r.status === "Absent").length;
       const halfDays = attendanceRecords.filter((r) => r.status === "Half Day").length;
       const leaveDays = attendanceRecords.filter((r) => r.status === "Leave").length;
       
+      // Absent days is just the explicit absent records
+      const absentDays = explicitAbsent;
+
+      // Present days is the rest of the working days up to today
+      const actualPresentDays = Math.max(0, WORKING_DAYS - absentDays - halfDays - leaveDays);
+
       // Leave days are paid, half days are half paid
       const paidDays = actualPresentDays + leaveDays + (halfDays * 0.5);
-      
-      // Absent days is just the rest of the working days up to yesterday
-      const absentDays = Math.max(0, WORKING_DAYS - paidDays);
 
       const perDay = s.baseSalary / totalDaysInMonth;
       const earnedSalary = paidDays * perDay;
       const deductions = absentDays * perDay;
       const netPay = Math.max(0, earnedSalary); // Net pay is just earned salary, no double deduction
 
+      const updateData = {
+        staffId: s.staffId,
+        staffName: s.name,
+        department: s.department,
+        designation: s.designation,
+        month: Number(month),
+        year: Number(year),
+        workingDays: WORKING_DAYS,
+        presentDays: actualPresentDays,
+        absentDays: absentDays,
+        halfDays,
+        leaveDays,
+        baseSalary: s.baseSalary,
+        earnedSalary: Math.round(earnedSalary),
+        deductions: Math.round(deductions),
+        netPay: Math.round(netPay),
+      };
+
       const payroll = await StaffPayroll.findOneAndUpdate(
         { staffId: s.staffId, month: Number(month), year: Number(year) },
-        {
-          staffId: s.staffId,
-          staffName: s.name,
-          department: s.department,
-          designation: s.designation,
-          month: Number(month),
-          year: Number(year),
-          workingDays: WORKING_DAYS,
-          presentDays: actualPresentDays,
-          absentDays: absentDays,
-          halfDays,
-          leaveDays,
-          baseSalary: s.baseSalary,
-          earnedSalary: Math.round(earnedSalary),
-          deductions: Math.round(deductions),
-          netPay: Math.round(netPay),
-          status: "Pending",
-        },
+        [
+          {
+            $set: {
+              ...updateData,
+              status: { $cond: { if: { $eq: [{ $type: "$status" }, "missing"] }, then: "Pending", else: "$status" } }
+            }
+          }
+        ],
         { upsert: true, new: true }
       );
 

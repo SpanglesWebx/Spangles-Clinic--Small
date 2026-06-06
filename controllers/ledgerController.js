@@ -46,7 +46,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         id: `APP-CONS-${appt._id}`,
         date: appt.appointmentDate || appt.createdAt,
         type: "Income",
-        category: "Consultation Fees",
+        category: "Appointment",
         description: `Consultation - ${appt.patient?.patientName || "Unknown"}`,
         amount: Number(appt.consultationFee),
         paymentMethod,
@@ -63,7 +63,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
             id: `APP-SVC-${svc._id}`,
             date: appt.appointmentDate || appt.createdAt,
             type: "Income",
-            category: "Service Fees",
+            category: "OP Billing",
             description: `Service (${svc.serviceName}) - ${appt.patient?.patientName || "Unknown"}`,
             amount: Number(svc.fee),
             paymentMethod,
@@ -88,7 +88,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
       id: `PHARM-${bill._id}`,
       date: bill.billDate || bill.createdAt,
       type: "Income",
-      category: "Pharmacy Sales",
+      category: "Pharmacy",
       description: `Pharmacy Bill - ${bill.patientName || "Walk-in"}`,
       amount: Number(bill.amountPaid || bill.grandTotal), // Actual paid
       paymentMethod: bill.paymentMode || "Cash",
@@ -162,7 +162,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         id: `IP-${ip._id}`,
         date: ip.discharge?.date || ip.updatedAt,
         type: "Income",
-        category: "In-Patient Discharge",
+        category: "IP Billing",
         description: `IP Discharge - ${ip.patient?.patientName || "Unknown"}`,
         amount: netAmount,
         paymentMethod,
@@ -282,8 +282,17 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     t.ledgerCode = matchCode;
   });
 
-  // Sort chronologically (oldest first, or newest first. Let's do newest first)
-  transactions.sort((a, b) => new Date(b.date) - new Date(a.date));
+  // Sort chronologically (newest first). If date is same, fallback to _id timestamp.
+  transactions.sort((a, b) => {
+    const timeA = new Date(a.date).getTime() || 0;
+    const timeB = new Date(b.date).getTime() || 0;
+    const dateDiff = timeB - timeA;
+    if (dateDiff !== 0) return dateDiff;
+    
+    const aId = a.id ? String(a.id).split('-').pop() : "";
+    const bId = b.id ? String(b.id).split('-').pop() : "";
+    return bId.localeCompare(aId);
+  });
 
   return transactions;
 };

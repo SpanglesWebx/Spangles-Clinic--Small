@@ -54,11 +54,22 @@ export const createRoom = async (req, res) => {
 export const allocateRoom = async (req, res) => {
     try {
         const { patientId, type, feature, roomId, category } = req.body;
+        console.log("allocateRoom called with:", { patientId, type, feature, roomId, category });
         await updateCleaningStatuses();
 
         let room;
         if (roomId) {
             room = await Room.findOne({ id: roomId, status: 'Available' });
+            if (!room) {
+               // Maybe the room exists but is not available?
+               const existing = await Room.findOne({ id: roomId });
+               console.log("Room requested was", roomId, "existing status:", existing?.status, "patientId:", existing?.patientId);
+               if (existing && existing.status === 'Occupied' && existing.patientId === patientId) {
+                   // Patient already occupies this room, consider it a success!
+                   console.log("Patient already occupies this room, returning success.");
+                   return res.json({ success: true, room: existing, booking: null, alreadyOccupied: true });
+               }
+            }
         } else {
             const query = { status: 'Available' };
             if (type && type !== 'All') query.type = type;
@@ -69,7 +80,7 @@ export const allocateRoom = async (req, res) => {
         if (room) {
             room.status = 'Occupied';
             room.patientId = patientId;
-            room.category = category || 'General';
+            room.category = category || room.category || 'General';
             room.checkIn = new Date();
             await room.save();
 
@@ -94,9 +105,11 @@ export const allocateRoom = async (req, res) => {
 
             res.json({ success: true, room, booking });
         } else {
-            res.status(404).json({ success: false, message: 'No matching rooms available.' });
+            console.log("No matching room found to allocate.");
+            res.status(404).json({ success: false, message: `Room ${roomId || ''} not available or no matching rooms found.` });
         }
     } catch (error) {
+        console.error("allocateRoom error:", error);
         res.status(500).json({ success: false, message: error.message });
     }
 };

@@ -60,6 +60,12 @@ const doctorSchema = new mongoose.Schema({
   // Image in MongoDB
   profileImage: { type: String },
 
+  // Payout / Salary
+  doctorType: { type: String, enum: ["Normal", "Surgeon", "Anesthetist"], default: "Normal" },
+  salary: { type: Number },
+  surgeryFeePerCase: { type: Number },
+  anesthesiaFeePerCase: { type: Number },
+
   // Structured info
   workingTimings: [timingSchema],
   education: [educationSchema],

@@ -28,7 +28,7 @@ export const getAttendanceByDate = async (req, res) => {
             department: s.department,
             designation: s.designation,
             date,
-            status: "Absent",
+            status: "Present",
             checkIn: "",
             checkOut: "",
           };
