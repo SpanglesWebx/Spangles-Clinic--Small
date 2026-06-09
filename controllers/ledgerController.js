@@ -5,6 +5,8 @@ import { ScanBill } from "../models/Scan.js";
 import IPRecord from "../models/IPRecord.js";
 import Expense from "../models/Expense.js";
 import StaffPayroll from "../models/StaffPayroll.js";
+import NursePayroll from "../models/NursePayroll.js";
+import DoctorPayroll from "../models/DoctorPayroll.js";
 import Purchase from "../models/Purchase.js";
 import ManualTransaction from "../models/ManualTransaction.js";
 import BankAccount from "../models/BankAccount.js";
@@ -197,18 +199,60 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     status: "Paid"
   });
   payrolls.forEach(pay => {
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMethod) : restrictPaymentMethod !== pay.paymentMethod)) return;
+    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMode) : restrictPaymentMethod !== pay.paymentMode)) return;
 
     transactions.push({
       id: `PAY-${pay._id}`,
       date: pay.paidOn || pay.createdAt,
       type: "Expense",
-      category: "Salary / Payroll",
+      category: "Staff Payment",
       description: `Payroll for ${pay.staffName || pay.staffId}`,
       amount: Number(pay.netPay),
-      paymentMethod: pay.paymentMethod || "Bank Transfer",
+      paymentMethod: pay.paymentMode || "Bank Transfer",
       referenceNo: pay.transactionId || "",
-      source: "Payroll",
+      source: "Staff Payroll",
+    });
+  });
+
+  // 7a. Nurse Payroll (Expense)
+  const nursePayrolls = await NursePayroll.find({
+    ...buildDateFilter(startDate, endDate, "paidOn"),
+    status: "Paid"
+  });
+  nursePayrolls.forEach(pay => {
+    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMode) : restrictPaymentMethod !== pay.paymentMode)) return;
+
+    transactions.push({
+      id: `NPAY-${pay._id}`,
+      date: pay.paidOn || pay.createdAt,
+      type: "Expense",
+      category: "Nurse Payment",
+      description: `Payroll for Nurse ${pay.nurseName || pay.nurseId}`,
+      amount: Number(pay.netPay),
+      paymentMethod: pay.paymentMode || "Bank Transfer",
+      referenceNo: pay.transactionId || "",
+      source: "Nurse Payroll",
+    });
+  });
+
+  // 7b. Doctor Payroll (Expense)
+  const doctorPayrolls = await DoctorPayroll.find({
+    ...buildDateFilter(startDate, endDate, "paidOn"),
+    status: "Paid"
+  });
+  doctorPayrolls.forEach(pay => {
+    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMode) : restrictPaymentMethod !== pay.paymentMode)) return;
+
+    transactions.push({
+      id: `DPAY-${pay._id}`,
+      date: pay.paidOn || pay.createdAt,
+      type: "Expense",
+      category: "Doctors Payment",
+      description: `Payroll for Doctor ${pay.doctorName || pay.doctorId}`,
+      amount: Number(pay.netPay),
+      paymentMethod: pay.paymentMode || "Bank Transfer",
+      referenceNo: pay.transactionId || "",
+      source: "Doctor Payroll",
     });
   });
 
@@ -219,18 +263,62 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
 
     if (Number(pur.paidAmount) > 0) {
-      transactions.push({
-        id: `PUR-${pur._id}`,
-        date: pur.invoiceDate || pur.createdAt,
-        type: "Expense",
-        category: "Inventory Purchase",
-        description: `Purchase from ${pur.supplierName}`,
-        amount: Number(pur.paidAmount),
-        paymentMethod,
-        bankAccountId: pur.bankAccountId?._id?.toString() || pur.bankAccountId?.toString() || null,
-        referenceNo: pur.purchaseOrderNo || pur.invoiceNumber || "",
-        source: "Purchase",
-      });
+      const categoryTotals = {};
+      let totalItemAmount = 0;
+      
+      if (pur.items && pur.items.length > 0) {
+        pur.items.forEach(item => {
+          const cat = item.category || "Inventory";
+          const amt = Number(item.totalAmount) || 0;
+          categoryTotals[cat] = (categoryTotals[cat] || 0) + amt;
+          totalItemAmount += amt;
+        });
+      }
+
+      if (totalItemAmount === 0 || Object.keys(categoryTotals).length === 0) {
+        transactions.push({
+          id: `PUR-${pur._id}`,
+          date: pur.invoiceDate || pur.createdAt,
+          type: "Expense",
+          category: "Inventory",
+          description: `Purchase from ${pur.supplierName}`,
+          amount: Number(pur.paidAmount),
+          paymentMethod,
+          bankAccountId: pur.bankAccountId?._id?.toString() || pur.bankAccountId?.toString() || null,
+          referenceNo: pur.purchaseOrderNo || pur.invoiceNumber || "",
+          source: "Purchase",
+        });
+      } else {
+        const totalPaid = Number(pur.paidAmount);
+        let accumulatedPaid = 0;
+        const categories = Object.keys(categoryTotals);
+        
+        categories.forEach((cat, index) => {
+          let allocatedAmount;
+          if (index === categories.length - 1) {
+            allocatedAmount = totalPaid - accumulatedPaid;
+          } else {
+            const ratio = categoryTotals[cat] / totalItemAmount;
+            allocatedAmount = Math.round(ratio * totalPaid);
+            accumulatedPaid += allocatedAmount;
+          }
+          
+          if (allocatedAmount > 0) {
+            transactions.push({
+              id: `PUR-${pur._id}-${index}`,
+              date: pur.invoiceDate || pur.createdAt,
+              type: "Expense",
+              category: cat, // e.g., "Tablet", "Syrup", "Injection"
+              description: `Purchase from ${pur.supplierName} (${cat})`,
+              amount: allocatedAmount,
+              paymentMethod,
+              bankAccountId: pur.bankAccountId?._id?.toString() || pur.bankAccountId?.toString() || null,
+              referenceNo: pur.purchaseOrderNo || pur.invoiceNumber || "",
+              source: "Purchase",
+            });
+          }
+        });
+      }
     }
   });
 
@@ -269,7 +357,16 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         targetCategory = cleanCategory;
       }
 
-      const lMatch = m.ledgers.find(l => l.ledgerName === (t.type === 'Expense' ? t.description : targetCategory) || l.ledgerName === cleanCategory);
+      let lMatch = m.ledgers.find(l => l.ledgerName === (t.type === 'Expense' ? t.description : targetCategory) || l.ledgerName === cleanCategory);
+      
+      // Fallback for Staff Payroll - match common ledger names like "Staff Payment", "Payroll", "Salary"
+      if (!lMatch && t.source === 'Payroll') {
+        lMatch = m.ledgers.find(l => {
+          const lowerName = l.ledgerName.toLowerCase();
+          return lowerName.includes('staff payment') || lowerName.includes('payroll') || lowerName.includes('salary');
+        });
+      }
+
       if (lMatch && lMatch.ledgerCode) { matchCode = lMatch.ledgerCode; break; }
 
       if (m.subcategory === cleanCategory || m.subcategory === t.source) {
@@ -304,7 +401,14 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
 export const getPettyCashbook = async (req, res) => {
   try {
     const { startDate, endDate, account } = req.query;
-    const targetAccount = account === "All" ? ["Cash on Hands", "Petty Cash"] : (account || "Petty Cash");
+    let targetAccount;
+    if (account === "All") {
+      targetAccount = ["Cash on Hands", "Petty Cash", "Cash"];
+    } else if (account === "Cash on Hands") {
+      targetAccount = ["Cash on Hands", "Cash"];
+    } else {
+      targetAccount = account || "Petty Cash";
+    }
     
     let openingBalance = 0;
     if (startDate) {

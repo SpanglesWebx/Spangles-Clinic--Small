@@ -17,7 +17,7 @@ export const getAttendanceByDate = async (req, res) => {
     const records = await StaffAttendance.find({ date });
     const recordMap = new Map(records.map((r) => [r.staffId, r]));
 
-    // Merge — return one entry per staff (existing record or default Absent)
+    // Merge — return one entry per staff (existing record or default Present)
     const result = allStaff.map((s) => {
       const existing = recordMap.get(s.staffId);
       return existing

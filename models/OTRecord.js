@@ -19,7 +19,7 @@ const otRecordSchema = new mongoose.Schema(
     
     status: {
       type: String,
-      enum: ["Requested", "Scheduled", "Pre-Op", "In Surgery", "Recovery", "Completed", "Cancelled"],
+      enum: ["Requested", "Scheduled", "Pre-Op", "In Surgery", "Recovery", "Completed", "Completed Surgery", "Cancelled"],
       default: "Requested",
     },
     
