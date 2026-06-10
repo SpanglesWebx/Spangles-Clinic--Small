@@ -56,6 +56,7 @@ const doctorSchema = new mongoose.Schema({
   address: { type: String, required: true },
   username: { type: String, required: true, unique: true },
   password: { type: String, required: true },
+  roles: { type: [String], default: ["doctor"] },
 
   // Image in MongoDB
   profileImage: { type: String },

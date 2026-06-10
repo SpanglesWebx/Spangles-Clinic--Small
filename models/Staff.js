@@ -41,6 +41,9 @@ const staffSchema = new mongoose.Schema(
     },
     baseSalary: { type: Number, default: 0 },
     status: { type: String, enum: ["Active", "Inactive"], default: "Active" },
+    username: { type: String, unique: true, sparse: true },
+    password: { type: String },
+    roles: [{ type: String }],
   },
   { timestamps: true }
 );

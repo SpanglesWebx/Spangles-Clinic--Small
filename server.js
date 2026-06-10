@@ -43,6 +43,8 @@ import expenseRoutes from "./routes/expenseRoutes.js";
 import financeRoutes from "./routes/financeRoutes.js";
 import ledgerRoutes from "./routes/ledgerRoutes.js";
 import otRoutes from "./routes/otRoutes.js";
+import authRoutes from "./routes/authRoutes.js";
+import otherStaffRoutes from "./routes/otherStaffRoutes.js";
 
 dotenv.config();
 const app = express();
@@ -82,6 +84,7 @@ mongoose.connection.on('error', err => {
 
 app.get("/", (_req, res) => res.send("WebX Backend Running!"));
 app.get("/api/test-check", (req, res) => res.json({ ok: true, message: "Backend is updated!" }));
+app.use("/api/auth", authRoutes);
 app.use("/api/patients", patientRoutes);
 app.use("/api/doctors", doctorRoutes);
 app.use("/api/nurses", nurseRoutes);
@@ -127,6 +130,7 @@ app.use("/api/finance", financeRoutes);
 app.use("/api/ledger", ledgerRoutes);
 app.use("/api/ot", otRoutes);
 app.use("/api/fees", feeRoutes);
+app.use("/api/other-staff", otherStaffRoutes);
 
 // Global Error Handler
 app.use((err, req, res, next) => {

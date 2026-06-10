@@ -61,6 +61,8 @@ const appointmentSchema = new mongoose.Schema(
     consultationFee: { type: Number, default: 0 },
     paymentMode: { type: String, default: "Cash" },
     bankAccountId: { type: mongoose.Schema.Types.ObjectId, ref: 'BankAccount', default: null },
+    paymentStatus: { type: String, default: "Pending" },
+    payId: { type: String },
 
     status: {
       type: String,
