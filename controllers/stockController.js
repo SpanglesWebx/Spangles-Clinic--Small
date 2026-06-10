@@ -57,6 +57,9 @@ export const addGRNStock = async (req, res) => {
           stock.batches[existingBatchIndex].purchasePrice = purchasePrice;
           if (expiry) stock.batches[existingBatchIndex].expiryDate = expiry;
           stock.batches[existingBatchIndex].gstPercent = gst;
+          if (item.salePrice !== undefined) stock.batches[existingBatchIndex].salesPrice = item.salePrice;
+          if (item.tabletRate !== undefined) stock.batches[existingBatchIndex].tabletRate = item.tabletRate;
+          if (item.mrp !== undefined) stock.batches[existingBatchIndex].mrp = item.mrp;
         } else {
           // Create new batch
           stock.batches.push({
@@ -64,8 +67,9 @@ export const addGRNStock = async (req, res) => {
             expiryDate: expiry,
             stockedDate: receivedDate ? new Date(receivedDate) : new Date(),
             purchasePrice: purchasePrice,
-            salesPrice: purchasePrice, // fallback until user sets sale rate
-            mrp: purchasePrice, // fallback
+            salesPrice: item.salePrice !== undefined ? item.salePrice : purchasePrice, // use provided salePrice if available
+            tabletRate: item.tabletRate !== undefined ? item.tabletRate : 0,           // use provided tabletRate
+            mrp: item.mrp !== undefined ? item.mrp : purchasePrice,                   // use provided mrp
             gstPercent: gst,
             quantity: qtyToAdd,
           });
@@ -143,8 +147,38 @@ export const getNextProductCode = async (_req, res) => {
 
 export const getStockById = async (req, res) => {
   try {
-    const stock = await Stock.findById(req.params.id);
+    const stock = await Stock.findById(req.params.id).lean();
     if (!stock) return res.status(404).json({ message: "Not found" });
+
+    // 🔹 Dynamically get values from the Purchase DB for each batch
+    // This ensures historical mismatches are bypassed and View Stock shows the 100% correct purchase DB values
+    const { default: Purchase } = await import("../models/Purchase.js");
+    
+    if (stock.batches && stock.batches.length > 0) {
+      for (const batch of stock.batches) {
+        if (!batch.batchNumber) continue;
+        
+        // Find the latest purchase item for this product code and batch number
+        const purchase = await Purchase.findOne({
+          "items.productCode": stock.productCode,
+          "items.batchNumber": batch.batchNumber
+        }).sort({ createdAt: -1 });
+
+        if (purchase) {
+          const item = purchase.items.find(
+            i => i.productCode === stock.productCode && i.batchNumber === batch.batchNumber
+          );
+          
+          if (item) {
+            if (item.salePrice !== undefined) batch.salesPrice = item.salePrice;
+            if (item.tabletRate !== undefined) batch.tabletRate = item.tabletRate;
+            if (item.mrp !== undefined) batch.mrp = item.mrp;
+            if (item.purchasePrice !== undefined) batch.purchasePrice = item.purchasePrice;
+          }
+        }
+      }
+    }
+
     res.json(stock);
   } catch (e) {
     res.status(400).json({ message: e.message });

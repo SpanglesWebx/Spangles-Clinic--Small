@@ -71,6 +71,7 @@ export const createPurchase = async (req, res) => {
         expiryDate:    item.expiryDate,
         purchasePrice: item.purchasePrice, // Cost per strip
         salesPrice:    item.salePrice,     // Sale price per strip (from frontend stripPrice)
+        tabletRate:    item.tabletRate,    // Sale price per tablet/unit
         mrp:           item.mrp,
         gstPercent:    item.gstPercent,
         discount:      item.discount || 0,
@@ -84,9 +85,10 @@ export const createPurchase = async (req, res) => {
         await Stock.create({
           productCode:   item.productCode,
           productName:   item.productName,
+          genericName:   item.genericName || "",
           hsnCode:       item.hsn,
           category:      item.category,
-          unit:          item.unit,
+          unit:          item.unit || "",
           unitsPerStrip: item.unitsPerStrip || 1,
           status:        "Active",
           batches:       [newBatch],
@@ -151,11 +153,35 @@ export const updatePurchase = async (req, res) => {
     if (!purchase)
       return res.status(404).json({ message: "Purchase not found" });
 
+    // 🔹 Sync salePrice → salesPrice into stock batches on edit
+    const items = req.body.items || [];
+    for (const item of items) {
+      if (!item.productCode) continue;
+
+      const stock = await Stock.findOne({ productCode: item.productCode });
+      if (!stock) continue;
+
+      const batchIndex = stock.batches.findIndex(
+        (b) => b.batchNumber === item.batchNumber
+      );
+
+      if (batchIndex >= 0) {
+        if (item.purchasePrice !== undefined) stock.batches[batchIndex].purchasePrice = item.purchasePrice;
+        if (item.salePrice     !== undefined) stock.batches[batchIndex].salesPrice    = item.salePrice;
+        if (item.tabletRate    !== undefined) stock.batches[batchIndex].tabletRate    = item.tabletRate;
+        if (item.mrp           !== undefined) stock.batches[batchIndex].mrp           = item.mrp;
+        if (item.gstPercent    !== undefined) stock.batches[batchIndex].gstPercent    = item.gstPercent;
+        if (item.discount      !== undefined) stock.batches[batchIndex].discount      = item.discount;
+        await stock.save();
+      }
+    }
+
     res.json(purchase);
   } catch (e) {
     res.status(400).json({ message: e.message });
   }
 };
+
 
 /* ✅ GET PURCHASE BY ID */
 export const getPurchaseById = async (req, res) => {

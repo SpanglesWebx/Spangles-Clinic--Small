@@ -7,6 +7,7 @@ const purchaseItemSchema = new mongoose.Schema(
     productName: String,          // MED NAME
     hsn: String,                  // HSN
     category: String,             // CATEGORY
+    genericName: String,          // GENERIC NAME
 
     batchNumber: String,          // BATCH NO
     expiryDate: Date,             // EXP DATE
@@ -18,12 +19,16 @@ const purchaseItemSchema = new mongoose.Schema(
     unit: String,                 // UNIT
     totalQty: Number,             // T.QTY
 
-    purchasePrice: Number,        // S.RATE
+    purchasePrice: Number,        // PURCHASE RATE (cost per strip)
+    salePrice: Number,            // SALE PRICE PER STRIP (P. STRIP)
+    tabletRate: Number,           // SALE PRICE PER UNIT/TABLET (S.PRICE)
     mrp: Number,                  // MRP
     discount: Number,             // DIS %
     gstPercent: Number,           // GST %
 
-    totalAmount: Number,          // AMOUNT
+    salesValue: Number,           // PURCHASE VALUE (cost × strips)
+    gstValue: Number,             // GST AMOUNT
+    totalAmount: Number,          // FINAL AMOUNT
   },
   { _id: false }
 );

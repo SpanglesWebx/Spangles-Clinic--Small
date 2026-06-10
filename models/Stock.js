@@ -12,6 +12,7 @@ const batchSchema = new mongoose.Schema(
     expiryDate: Date,
     purchasePrice: Number,
     salesPrice: Number,
+    tabletRate: Number,
     mrp: Number,
     gstPercent: Number,
     discount: Number,
