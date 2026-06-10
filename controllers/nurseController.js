@@ -1,7 +1,6 @@
 import mongoose from "mongoose";
 import Nurse, { NurseDesignation } from "../models/Nurse.js";
 import Counter from "../models/Counter.js";
-import Unit from "../models/Ward.js";
 import Role from "../models/Role.js";
 const pad4 = (n) => n.toString().padStart(4, "0");
 
@@ -15,15 +14,6 @@ async function findRoleByRef(ref) {
   return r;
 }
 
-async function findUnitByRef(ref) {
-  if (ref == null || ref === "") return null;
-  let u = await Unit.findOne({ unitId: String(ref) });
-  if (!u && mongoose.Types.ObjectId.isValid(ref)) {
-    u = await Unit.findById(ref);
-  }
-  if (!u) u = await Unit.findOne({ name: String(ref) });
-  return u;
-}
 
 async function resolveDesignation(b) {
   if (b.designation) return b.designation;
@@ -46,30 +36,10 @@ function withLegacyFields(nurse) {
   return o;
 }
 
-async function ensureUnitId(unitDoc) {
-  if (unitDoc.unitId) return unitDoc.unitId;
-  const counter = await Counter.findOneAndUpdate(
-    { key: "unit" },
-    { $inc: { seq: 1 } },
-    { new: true, upsert: true }
-  );
-  const unitId = `U${counter.seq.toString().padStart(3, "0")}`;
-  await Unit.updateOne({ _id: unitDoc._id }, { unitId });
-  return unitId;
-}
 
 async function resolveNurseFields(b) {
-  let unit = b.unit || b.department;
-  let unitId = b.unitId || b.departmentId;
-
-  const unitRef = unit || unitId;
-  if (unitRef) {
-    const u = await findUnitByRef(unitId || unit);
-    if (u) {
-      unit = u.name;
-      unitId = u.unitId ? u.unitId : await ensureUnitId(u);
-    }
-  }
+  const unit = b.unit || b.department;
+  const unitId = b.unitId || b.departmentId;
 
   let role = b.role;
   let roleId = b.roleId;
@@ -201,23 +171,6 @@ export const listNurses = async (req, res) => {
     const sort = req.query.sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
     const rows = await Nurse.find().sort(sort).select("-profileImage.data");
 
-    for (const nurse of rows) {
-      const unitName = nurse.unit || nurse.department;
-      const updates = {};
-      if (unitName && !nurse.unit) updates.unit = unitName;
-      if (unitName && !nurse.unitId && !nurse.departmentId) {
-        const u = await findUnitByRef(unitName);
-        if (u) {
-          const unitId = await ensureUnitId(u);
-          updates.unitId = unitId;
-          nurse.unitId = unitId;
-        }
-      }
-      if (Object.keys(updates).length) {
-        await Nurse.updateOne({ _id: nurse._id }, updates);
-        Object.assign(nurse, updates);
-      }
-    }
 
     res.json(rows.map(withLegacyFields));
   } catch (e) {

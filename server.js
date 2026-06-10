@@ -12,7 +12,7 @@ import opdoctorRoutes from "./routes/opdoctorRoutes.js"
 import departmentRoutes from "./routes/departmentRoutes.js";
 import designationRoutes from "./routes/designationRoutes.js";
 import roleRoutes from "./routes/roleRoutes.js";
-import wardRoutes from "./routes/wardRoutes.js";
+
 
 import stockRoutes from "./routes/stockRoutes.js";
 import stockMasterRoutes from "./routes/stockMasterRoutes.js";
@@ -77,7 +77,7 @@ app.use("/api/opdoctor", opdoctorRoutes);
 app.use("/api/departments", departmentRoutes);
 app.use("/api/designations", designationRoutes);
 app.use("/api/roles", roleRoutes);
-app.use("/api/units", wardRoutes);
+
 
 app.use("/api/stocks", stockRoutes);
 app.use("/api/stock-master", stockMasterRoutes);
