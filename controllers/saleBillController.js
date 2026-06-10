@@ -1,7 +1,7 @@
 import SaleBill from "../models/SaleBill.js";
 import Stock, { NonBillStock } from "../models/Stock.js";
 import Counter from "../models/Counter.js";
-import IPRecord from "../models/IPRecord.js";
+
 import Appointment from "../models/Appointment.js";
 
 const pad4 = (n) => n.toString().padStart(4, "0");
@@ -107,25 +107,6 @@ export const createSaleBill = async (req, res) => {
           { $set: { "prescriptions.$[elem].status": "Dispensed" } },
           { arrayFilters: [{ "elem.status": "Pending", "elem.medicineName": { $in: billedMedicineNames } }] }
         );
-
-        let targetIpNumber = rest.ipNumber;
-        if (!targetIpNumber && rest.patientId) {
-          const ipRec = await IPRecord.findOne({ patientId: rest.patientId, status: "Admitted" });
-          if (ipRec) targetIpNumber = ipRec.ipNumber;
-        }
-
-        if (targetIpNumber) {
-          await IPRecord.updateOne(
-            { ipNumber: targetIpNumber },
-            { 
-              $set: { 
-                "prescriptions.$[elem].status": "Administered",
-                "prescriptions.$[elem].administeredAt": new Date()
-              } 
-            },
-            { arrayFilters: [{ "elem.status": "Pending", "elem.medicineName": { $in: billedMedicineNames } }] }
-          );
-        }
       } catch (err) {
         console.error("Error updating prescription statuses after sale:", err);
       }

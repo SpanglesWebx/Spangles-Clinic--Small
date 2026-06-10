@@ -1,12 +1,7 @@
 import Appointment from "../models/Appointment.js";
 import SaleBill from "../models/SaleBill.js";
 import LabRequest from "../models/LabRequest.js";
-import { ScanBill } from "../models/Scan.js";
-import IPRecord from "../models/IPRecord.js";
-import Expense from "../models/Expense.js";
-import StaffPayroll from "../models/StaffPayroll.js";
-import NursePayroll from "../models/NursePayroll.js";
-import DoctorPayroll from "../models/DoctorPayroll.js";
+
 import Purchase from "../models/Purchase.js";
 import ManualTransaction from "../models/ManualTransaction.js";
 import BankAccount from "../models/BankAccount.js";
@@ -123,138 +118,8 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     });
   });
 
-  // 4. Scan Requests (Income)
-  const scanBills = await ScanBill.find({
-    ...buildDateFilter(startDate, endDate, "requestedDate"),
-    payId: { $exists: true, $ne: null }
-  });
-  scanBills.forEach(scan => {
-    const paymentMethod = scan.paymentMode || "Cash";
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
 
-    transactions.push({
-      id: `SCAN-${scan._id}`,
-      date: scan.requestedDate || scan.createdAt,
-      type: "Income",
-      category: scan.department ? scan.department : "Scan Fees",
-      description: `Scan (${scan.scanName || scan.testName}) - ${scan.patientName || "Unknown"}`,
-      amount: Number(scan.price),
-      paymentMethod,
-      bankAccountId: scan.bankAccountId?._id?.toString() || scan.bankAccountId?.toString() || null,
-      referenceNo: scan.payId || "",
-      source: "Scan",
-    });
-  });
 
-  // 5. In-Patient Discharges (Income)
-  const ipRecords = await IPRecord.find({
-    ...buildDateFilter(startDate, endDate, "discharge.date"),
-    status: "Discharged"
-  });
-  ipRecords.forEach(ip => {
-    const paymentMethod = ip.discharge?.paymentMode || "Cash"; 
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
-    
-    const cost = Number(ip.discharge?.totalCost) || 0;
-    const discount = Number(ip.discharge?.discount) || 0;
-    const netAmount = cost - discount;
-
-    if (netAmount > 0) {
-      transactions.push({
-        id: `IP-${ip._id}`,
-        date: ip.discharge?.date || ip.updatedAt,
-        type: "Income",
-        category: "IP Billing",
-        description: `IP Discharge - ${ip.patient?.patientName || "Unknown"}`,
-        amount: netAmount,
-        paymentMethod,
-        bankAccountId: ip.discharge?.bankAccountId?._id?.toString() || ip.discharge?.bankAccountId?.toString() || null,
-        referenceNo: ip.ipNumber || "",
-        source: "InPatient",
-      });
-    }
-  });
-
-  // 6. Manual Expenses (Expense)
-  const expenses = await Expense.find(buildDateFilter(startDate, endDate, "date"));
-  expenses.forEach(exp => {
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(exp.paymentMethod) : restrictPaymentMethod !== exp.paymentMethod)) return;
-
-    transactions.push({
-      id: `EXP-${exp._id}`,
-      date: exp.date || exp.createdAt,
-      type: "Expense",
-      category: `Expense: ${exp.category}`,
-      description: exp.title || exp.remarks || "",
-      amount: Number(exp.amount),
-      paymentMethod: exp.paymentMethod || "Cash",
-      referenceNo: exp.expenseId || "",
-      source: "Expense",
-    });
-  });
-
-  // 7. Staff Payroll (Expense)
-  const payrolls = await StaffPayroll.find({
-    ...buildDateFilter(startDate, endDate, "paidOn"),
-    status: "Paid"
-  });
-  payrolls.forEach(pay => {
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMode) : restrictPaymentMethod !== pay.paymentMode)) return;
-
-    transactions.push({
-      id: `PAY-${pay._id}`,
-      date: pay.paidOn || pay.createdAt,
-      type: "Expense",
-      category: "Staff Payment",
-      description: `Payroll for ${pay.staffName || pay.staffId}`,
-      amount: Number(pay.netPay),
-      paymentMethod: pay.paymentMode || "Bank Transfer",
-      referenceNo: pay.transactionId || "",
-      source: "Staff Payroll",
-    });
-  });
-
-  // 7a. Nurse Payroll (Expense)
-  const nursePayrolls = await NursePayroll.find({
-    ...buildDateFilter(startDate, endDate, "paidOn"),
-    status: "Paid"
-  });
-  nursePayrolls.forEach(pay => {
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMode) : restrictPaymentMethod !== pay.paymentMode)) return;
-
-    transactions.push({
-      id: `NPAY-${pay._id}`,
-      date: pay.paidOn || pay.createdAt,
-      type: "Expense",
-      category: "Nurse Payment",
-      description: `Payroll for Nurse ${pay.nurseName || pay.nurseId}`,
-      amount: Number(pay.netPay),
-      paymentMethod: pay.paymentMode || "Bank Transfer",
-      referenceNo: pay.transactionId || "",
-      source: "Nurse Payroll",
-    });
-  });
-
-  // 7b. Doctor Payroll (Expense)
-  const doctorPayrolls = await DoctorPayroll.find({
-    ...buildDateFilter(startDate, endDate, "paidOn"),
-    status: "Paid"
-  });
-  doctorPayrolls.forEach(pay => {
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(pay.paymentMode) : restrictPaymentMethod !== pay.paymentMode)) return;
-
-    transactions.push({
-      id: `DPAY-${pay._id}`,
-      date: pay.paidOn || pay.createdAt,
-      type: "Expense",
-      category: "Doctors Payment",
-      description: `Payroll for Doctor ${pay.doctorName || pay.doctorId}`,
-      amount: Number(pay.netPay),
-      paymentMethod: pay.paymentMode || "Bank Transfer",
-      referenceNo: pay.transactionId || "",
-      source: "Doctor Payroll",
-    });
-  });
 
   // 8. Inventory Purchases (Expense)
   const purchases = await Purchase.find(buildDateFilter(startDate, endDate, "invoiceDate"));
