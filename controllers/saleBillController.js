@@ -82,8 +82,9 @@ export const createSaleBill = async (req, res) => {
       return { ...it, taxableAmt, gstAmt, totalAmt };
     });
 
-    const paid    = Number(amountPaid) || grandTotal;
-    const balance = paid - grandTotal;
+    // Payment is transferred to Unified Billing
+    const paid    = 0;
+    const balance = grandTotal;
 
     const bill = await SaleBill.create({
       billNo,
@@ -94,6 +95,7 @@ export const createSaleBill = async (req, res) => {
       grandTotal,
       amountPaid: paid,
       balanceAmt: balance,
+      paymentStatus: "Pending",
       ...rest,
     });
 
@@ -119,9 +121,11 @@ export const createSaleBill = async (req, res) => {
 };
 
 // ── List Bills ─────────────────────────────────────────────
-export const listSaleBills = async (_req, res) => {
+export const listSaleBills = async (req, res) => {
   try {
-    const bills = await SaleBill.find().sort({ createdAt: -1 }).limit(200);
+    const filter = {};
+    if (req.query.paymentStatus) filter.paymentStatus = req.query.paymentStatus;
+    const bills = await SaleBill.find(filter).sort({ createdAt: -1 }).limit(200);
     res.json(bills);
   } catch (e) {
     res.status(500).json({ message: e.message });
@@ -133,6 +137,29 @@ export const getSaleBill = async (req, res) => {
   try {
     const bill = await SaleBill.findById(req.params.id);
     if (!bill) return res.status(404).json({ message: "Bill not found" });
+    res.json(bill);
+  } catch (e) {
+    res.status(400).json({ message: e.message });
+  }
+};
+
+// ── Update Payment Status ──────────────────────────────────
+export const updatePaymentStatus = async (req, res) => {
+  try {
+    const { paymentStatus, payId, paymentMode, bankAccountId } = req.body;
+    const bill = await SaleBill.findById(req.params.id);
+    if (!bill) return res.status(404).json({ message: "Bill not found" });
+
+    bill.paymentStatus = paymentStatus || bill.paymentStatus;
+    if (paymentStatus === "Paid") {
+      bill.amountPaid = bill.grandTotal;
+      bill.balanceAmt = 0;
+      bill.payId = payId;
+      bill.paymentMode = paymentMode || bill.paymentMode;
+      bill.bankAccountId = bankAccountId || bill.bankAccountId;
+    }
+    
+    await bill.save();
     res.json(bill);
   } catch (e) {
     res.status(400).json({ message: e.message });

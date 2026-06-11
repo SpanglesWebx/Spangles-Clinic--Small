@@ -232,6 +232,14 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         });
       }
 
+      // Fallback for Appointments - handle pluralization like "Appointments"
+      if (!lMatch && t.source === 'Appointment') {
+        lMatch = m.ledgers.find(l => {
+          const lowerName = l.ledgerName.toLowerCase();
+          return lowerName.includes('appointment');
+        });
+      }
+
       if (lMatch && lMatch.ledgerCode) { matchCode = lMatch.ledgerCode; break; }
 
       if (m.subcategory === cleanCategory || m.subcategory === t.source) {

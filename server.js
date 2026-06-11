@@ -94,6 +94,10 @@ app.use("/api/other-staff", otherStaffRoutes);
 app.use("/api/lab-catalog", labCatalogRoutes);
 app.use("/api/lab-requests", labRequestRoutes);
 app.use("/api/ledger", ledgerRoutes);
+
+// Dummy endpoint for scan catalog to avoid 404
+app.get("/api/scans/catalog", (req, res) => res.json([]));
+
 // Global Error Handler
 app.use((err, req, res, next) => {
   console.error("Global Error Handler caught:", err);

@@ -129,7 +129,37 @@ export const createStock = async (req, res) => {
 
 export const listStocks = async (_req, res) => {
   try {
-    const stocks = await Stock.find().sort({ createdAt: -1 });
+    const stocks = await Stock.find().sort({ createdAt: -1 }).lean();
+    
+    // 🔹 Dynamically get values from the Purchase DB for each batch
+    const { default: Purchase } = await import("../models/Purchase.js");
+    
+    for (let stock of stocks) {
+      if (stock.batches && stock.batches.length > 0) {
+        for (let batch of stock.batches) {
+          if (!batch.batchNumber) continue;
+          
+          const purchase = await Purchase.findOne({
+            "items.productCode": stock.productCode,
+            "items.batchNumber": batch.batchNumber
+          }).sort({ createdAt: -1 });
+
+          if (purchase) {
+            const item = purchase.items.find(
+              i => i.productCode === stock.productCode && i.batchNumber === batch.batchNumber
+            );
+            
+            if (item) {
+              if (item.salePrice !== undefined) batch.salesPrice = item.salePrice;
+              if (item.tabletRate !== undefined) batch.tabletRate = item.tabletRate;
+              if (item.mrp !== undefined) batch.mrp = item.mrp;
+              if (item.purchasePrice !== undefined) batch.purchasePrice = item.purchasePrice;
+            }
+          }
+        }
+      }
+    }
+    
     res.json(stocks);
   } catch (e) {
     res.status(500).json({ message: e.message });

@@ -76,3 +76,14 @@ export const updatePurchaseOrderStatus = async (req, res) => {
     res.status(400).json({ message: "Failed to update Purchase Order status", error: error.message });
   }
 };
+
+// DELETE /api/purchase-orders/:id
+export const deletePurchaseOrder = async (req, res) => {
+  try {
+    const deletedPO = await PurchaseOrder.findByIdAndDelete(req.params.id);
+    if (!deletedPO) return res.status(404).json({ message: "Purchase Order not found" });
+    res.json({ message: "Purchase Order deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: "Failed to delete Purchase Order", error: error.message });
+  }
+};

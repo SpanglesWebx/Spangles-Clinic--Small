@@ -45,6 +45,8 @@ const saleBillSchema = new mongoose.Schema(
 
     notes:        String,
     status:       { type: String, enum: ["Draft", "Saved", "Cancelled"], default: "Saved" },
+    paymentStatus:{ type: String, enum: ["Pending", "Paid"], default: "Pending" },
+    payId:        { type: String, default: null }
   },
   { timestamps: true }
 );
