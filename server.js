@@ -44,21 +44,13 @@ app.use((req, res, next) => {
 });
 
 const MONGO_URI = process.env.MONGO_URI;
-const FALLBACK_URI = "mongodb+srv://santhoshaslin_db_user:ba5QrviGlbL9GVqb@smallclinic.9bewyux.mongodb.net/Smallclinic?retryWrites=true&w=majority&appName=Smallclinic";
-
 mongoose
   .connect(MONGO_URI)
   .then(() => {
-    console.log("MongoDB connected successfully via SRV to:", mongoose.connection.name);
+    console.log("MongoDB connected successfully to:", mongoose.connection.name);
   })
   .catch((err) => {
-    console.error("MongoDB SRV connection failed, trying fallback...");
-    mongoose.connect(FALLBACK_URI)
-      .then(() => console.log("MongoDB connected successfully via Fallback to:", mongoose.connection.name))
-      .catch(fallbackErr => {
-        console.error("MongoDB Fallback also failed:");
-        console.error(fallbackErr);
-      });
+    console.error("MongoDB connection failed:", err);
   });
 
 mongoose.connection.on('error', err => {
