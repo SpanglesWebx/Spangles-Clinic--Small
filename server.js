@@ -26,6 +26,7 @@ import prescriptionRoutes from "./routes/prescriptionRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
 import labCatalogRoutes from "./routes/labCatalogRoutes.js";
 import labRequestRoutes from "./routes/labRequestRoutes.js";
+import labCategoryRoutes from "./routes/labCategoryRoutes.js";
 import ledgerRoutes from "./routes/ledgerRoutes.js";
 import staffRoutes from "./routes/staffRoutes.js";
 import otherStaffRoutes from "./routes/otherStaffRoutes.js";
@@ -85,6 +86,7 @@ app.use("/api/other-staff", otherStaffRoutes);
 
 app.use("/api/lab-catalog", labCatalogRoutes);
 app.use("/api/lab-requests", labRequestRoutes);
+app.use("/api/lab-categories", labCategoryRoutes);
 app.use("/api/ledger", ledgerRoutes);
 
 // Dummy endpoint for scan catalog to avoid 404
