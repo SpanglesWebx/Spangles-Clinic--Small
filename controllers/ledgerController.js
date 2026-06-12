@@ -1,9 +1,12 @@
 import Appointment from "../models/Appointment.js";
+import Counter from "../models/Counter.js";
 import SaleBill from "../models/SaleBill.js";
 import LabRequest from "../models/LabRequest.js";
 
 import Purchase from "../models/Purchase.js";
-import ManualTransaction from "../models/ManualTransaction.js";
+import Payment from "../models/Payment.js";
+import Receipt from "../models/Receipt.js";
+import Contra from "../models/Contra.js";
 import BankAccount from "../models/BankAccount.js";
 import Patient from "../models/Patient.js";
 import LedgerMaster from "../models/LedgerMaster.js";
@@ -33,9 +36,12 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
   let transactions = [];
 
   // 1. Appointments (Income)
-  const appointments = await Appointment.find(buildDateFilter(startDate, endDate));
+  const appointments = await Appointment.find({
+    ...buildDateFilter(startDate, endDate),
+    paymentStatus: "Paid"
+  });
   appointments.forEach(appt => {
-    const paymentMethod = appt.paymentMode || "Cash"; 
+    const paymentMethod = appt.paymentMode || "Cash";
     if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
 
     if (appt.consultationFee > 0) {
@@ -49,10 +55,11 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         paymentMethod,
         bankAccountId: appt.bankAccountId?._id?.toString() || appt.bankAccountId?.toString() || null,
         referenceNo: appt.appointmentId || "",
+        receiptId: appt.appointmentId || "",
         source: "Appointment",
       });
     }
-    
+
     if (appt.services && appt.services.length > 0) {
       appt.services.forEach(svc => {
         if (Number(svc.fee) > 0) {
@@ -66,6 +73,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
             paymentMethod,
             bankAccountId: appt.bankAccountId?._id?.toString() || appt.bankAccountId?.toString() || null,
             referenceNo: appt.appointmentId || "",
+            receiptId: appt.appointmentId || "",
             source: "Appointment",
           });
         }
@@ -76,11 +84,12 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
   // 2. Pharmacy Sales (Income)
   const saleBills = await SaleBill.find({
     ...buildDateFilter(startDate, endDate, "billDate"),
-    status: "Saved"
+    status: "Saved",
+    paymentStatus: "Paid"
   });
   saleBills.forEach(bill => {
     if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(bill.paymentMode) : restrictPaymentMethod !== bill.paymentMode)) return;
-    
+
     transactions.push({
       id: `PHARM-${bill._id}`,
       date: bill.billDate || bill.createdAt,
@@ -91,6 +100,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
       paymentMethod: bill.paymentMode || "Cash",
       bankAccountId: bill.bankAccountId?._id?.toString() || bill.bankAccountId?.toString() || null,
       referenceNo: bill.billNo,
+      receiptId: bill.billNo,
       source: "Pharmacy",
     });
   });
@@ -100,20 +110,21 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     ...buildDateFilter(startDate, endDate, "requestedDate"),
     payId: { $exists: true, $ne: null }
   });
-  labRequests.forEach(lab => {
-    const paymentMethod = lab.paymentMode || "Cash"; 
+  labRequests.forEach(req => {
+    const paymentMethod = req.paymentMode || "Cash";
     if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
 
     transactions.push({
-      id: `LAB-${lab._id}`,
-      date: lab.requestedDate || lab.createdAt,
+      id: `LAB-${req._id}`,
+      date: req.requestedDate || req.createdAt,
       type: "Income",
-      category: lab.sample ? lab.sample : "Lab Fees",
-      description: `Lab Test (${lab.testName}) - ${lab.patientName || "Unknown"} [Sample: ${lab.sample || "N/A"}]`,
-      amount: Number(lab.price),
+      category: req.sample ? req.sample : "Lab Fees",
+      description: `Lab Test (${req.testName}) - ${req.patientName || "Unknown"} [Sample: ${req.sample || "N/A"}]`,
+      amount: Number(req.price),
       paymentMethod,
-      bankAccountId: lab.bankAccountId?._id?.toString() || lab.bankAccountId?.toString() || null,
-      referenceNo: lab.payId || "",
+      bankAccountId: req.bankAccountId?._id?.toString() || req.bankAccountId?.toString() || null,
+      referenceNo: req.payId || req._id.toString(),
+      receiptId: req.payId || req._id.toString(),
       source: "Lab",
     });
   });
@@ -122,15 +133,18 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
 
 
   // 8. Inventory Purchases (Expense)
-  const purchases = await Purchase.find(buildDateFilter(startDate, endDate, "invoiceDate"));
+  const purchases = await Purchase.find({
+    ...buildDateFilter(startDate, endDate, "invoiceDate"),
+    status: "Received"
+  });
   purchases.forEach(pur => {
-    const paymentMethod = pur.paymentMode || "Bank Transfer"; 
+    const paymentMethod = pur.paymentMode || "Bank Transfer";
     if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
 
     if (Number(pur.paidAmount) > 0) {
       const categoryTotals = {};
       let totalItemAmount = 0;
-      
+
       if (pur.items && pur.items.length > 0) {
         pur.items.forEach(item => {
           const cat = item.category || "Inventory";
@@ -157,7 +171,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         const totalPaid = Number(pur.paidAmount);
         let accumulatedPaid = 0;
         const categories = Object.keys(categoryTotals);
-        
+
         categories.forEach((cat, index) => {
           let allocatedAmount;
           if (index === categories.length - 1) {
@@ -167,7 +181,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
             allocatedAmount = Math.round(ratio * totalPaid);
             accumulatedPaid += allocatedAmount;
           }
-          
+
           if (allocatedAmount > 0) {
             transactions.push({
               id: `PUR-${pur._id}-${index}`,
@@ -187,30 +201,94 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     }
   });
 
-  // 9. Manual Ledger Transactions
-  const manualTrans = await ManualTransaction.find(buildDateFilter(startDate, endDate, "date")).populate("bankAccountId");
-  manualTrans.forEach(trans => {
-    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(trans.paymentMethod) : restrictPaymentMethod !== trans.paymentMethod)) return;
+  // 9. Manual Ledger Transactions (Payments, Receipts, Contras)
+  const dateFilter = buildDateFilter(startDate, endDate, "date");
+  dateFilter.isAutoGenerated = { $ne: true };
+  const [payments, receipts, contras] = await Promise.all([
+    Payment.find(dateFilter).populate("bankAccountId"),
+    Receipt.find(dateFilter).populate("bankAccountId"),
+    Contra.find(dateFilter).populate("fromBankAccountId toBankAccountId")
+  ]);
 
+  payments.forEach(trans => {
+    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(trans.paymentMethod) : restrictPaymentMethod !== trans.paymentMethod)) return;
     transactions.push({
-      id: `MAN-${trans._id}`,
+      id: `PAY-${trans._id}`,
       date: trans.date,
-      type: trans.type, // Income, Expense, Transfer
+      type: 'Expense',
       category: `Manual: ${trans.category}`,
       description: trans.description || "",
       amount: Number(trans.amount),
       paymentMethod: trans.paymentMethod,
       referenceNo: trans.referenceNo || "",
+      paymentRefNo: trans.paymentRefNo || "",
+      receiptId: trans.receiptId || "",
       source: "Manual",
       bankAccountId: trans.bankAccountId?._id?.toString() || null,
       bankName: trans.bankAccountId ? `${trans.bankAccountId.bankName} (${trans.bankAccountId.accountNumber.slice(-4)})` : null,
     });
   });
 
+  receipts.forEach(trans => {
+    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(trans.paymentMethod) : restrictPaymentMethod !== trans.paymentMethod)) return;
+    transactions.push({
+      id: `REC-${trans._id}`,
+      date: trans.date,
+      type: 'Income',
+      category: `Manual: ${trans.category}`,
+      description: trans.description || "",
+      amount: Number(trans.amount),
+      paymentMethod: trans.paymentMethod,
+      referenceNo: trans.referenceNo || "",
+      receiptRefNo: trans.receiptRefNo || "",
+      receiptId: trans.receiptId || "",
+      source: "Manual",
+      bankAccountId: trans.bankAccountId?._id?.toString() || null,
+      bankName: trans.bankAccountId ? `${trans.bankAccountId.bankName} (${trans.bankAccountId.accountNumber.slice(-4)})` : null,
+    });
+  });
+
+  contras.forEach(trans => {
+    // Withdrawal side (Expense)
+    if (!restrictPaymentMethod || (Array.isArray(restrictPaymentMethod) ? restrictPaymentMethod.includes(trans.transferFrom) : restrictPaymentMethod === trans.transferFrom)) {
+      transactions.push({
+        id: `CON-W-${trans._id}`,
+        date: trans.date,
+        type: 'Expense',
+        category: `Manual: Transfer to ${trans.transferTo}`,
+        description: trans.description || "",
+        amount: Number(trans.amount),
+        paymentMethod: trans.transferFrom,
+        referenceNo: trans.referenceNo || "",
+        source: "Manual",
+        bankAccountId: trans.fromBankAccountId?._id?.toString() || null,
+        bankName: trans.fromBankAccountId ? `${trans.fromBankAccountId.bankName} (${trans.fromBankAccountId.accountNumber.slice(-4)})` : null,
+      });
+    }
+
+    // Deposit side (Income)
+    if (!restrictPaymentMethod || (Array.isArray(restrictPaymentMethod) ? restrictPaymentMethod.includes(trans.transferTo) : restrictPaymentMethod === trans.transferTo)) {
+      transactions.push({
+        id: `CON-D-${trans._id}`,
+        date: trans.date,
+        type: 'Income',
+        category: `Manual: Transfer from ${trans.transferFrom}`,
+        description: trans.description || "",
+        amount: Number(trans.amount),
+        paymentMethod: trans.transferTo,
+        referenceNo: trans.referenceNo || "",
+        source: "Manual",
+        bankAccountId: trans.toBankAccountId?._id?.toString() || null,
+        bankName: trans.toBankAccountId ? `${trans.toBankAccountId.bankName} (${trans.toBankAccountId.accountNumber.slice(-4)})` : null,
+      });
+    }
+  });
+
   const ledgerMasters = await LedgerMaster.find();
-  
+
   transactions.forEach(t => {
     let matchCode = "";
+    let matchName = "";
     for (const m of ledgerMasters) {
       if (t.type === 'Income' && !m.category.includes('Income')) continue;
       if (t.type === 'Expense' && !m.category.includes('Expense')) continue;
@@ -223,7 +301,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
       }
 
       let lMatch = m.ledgers.find(l => l.ledgerName === (t.type === 'Expense' ? t.description : targetCategory) || l.ledgerName === cleanCategory);
-      
+
       // Fallback for Staff Payroll - match common ledger names like "Staff Payment", "Payroll", "Salary"
       if (!lMatch && t.source === 'Payroll') {
         lMatch = m.ledgers.find(l => {
@@ -240,16 +318,22 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         });
       }
 
-      if (lMatch && lMatch.ledgerCode) { matchCode = lMatch.ledgerCode; break; }
+      if (lMatch && lMatch.ledgerCode) {
+        matchCode = lMatch.ledgerCode;
+        matchName = lMatch.ledgerName;
+        break;
+      }
 
       if (m.subcategory === cleanCategory || m.subcategory === t.source) {
         if (m.ledgers.length > 0 && m.ledgers[0].ledgerCode) {
           matchCode = m.ledgers[0].ledgerCode;
+          matchName = m.ledgers[0].ledgerName;
           break;
         }
       }
     }
     t.ledgerCode = matchCode;
+    t.ledgerName = matchName;
   });
 
   // Sort chronologically (newest first). If date is same, fallback to _id timestamp.
@@ -258,7 +342,7 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
     const timeB = new Date(b.date).getTime() || 0;
     const dateDiff = timeB - timeA;
     if (dateDiff !== 0) return dateDiff;
-    
+
     const aId = a.id ? String(a.id).split('-').pop() : "";
     const bId = b.id ? String(b.id).split('-').pop() : "";
     return bId.localeCompare(aId);
@@ -282,20 +366,20 @@ export const getPettyCashbook = async (req, res) => {
     } else {
       targetAccount = account || "Petty Cash";
     }
-    
+
     let openingBalance = 0;
     if (startDate) {
-       const pastCashTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1), targetAccount);
-       openingBalance = pastCashTransactions.reduce((sum, t) => {
-         return t.type === 'Income' ? sum + t.amount : sum - t.amount;
-       }, 0);
+      const pastCashTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1), targetAccount);
+      openingBalance = pastCashTransactions.reduce((sum, t) => {
+        return t.type === 'Income' ? sum + t.amount : sum - t.amount;
+      }, 0);
     }
 
     const cashTransactions = await getAggregatedTransactions(startDate, endDate, targetAccount);
-    
+
     const totalCashIn = cashTransactions.filter(t => t.type === 'Income').reduce((sum, t) => sum + t.amount, 0);
     const totalCashOut = cashTransactions.filter(t => t.type === 'Expense').reduce((sum, t) => sum + t.amount, 0);
-    
+
     const closingBalance = openingBalance + totalCashIn - totalCashOut;
 
     res.status(200).json({
@@ -315,32 +399,32 @@ export const getPettyCashbook = async (req, res) => {
 export const getBankbook = async (req, res) => {
   try {
     const { startDate, endDate, bankAccountId } = req.query;
-    
+
     // For bank, we consider anything that is NOT Cash
-    
+
     let openingBalance = 0;
     if (startDate) {
-       const pastTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1));
-       openingBalance = pastTransactions.reduce((sum, t) => {
-         if (t.paymentMethod !== 'Cash') {
-           // If filtering by a specific bank account, ONLY count manual transactions linked to that bank
-           if (bankAccountId && t.bankAccountId !== bankAccountId) return sum;
-           return t.type === 'Income' ? sum + t.amount : sum - t.amount;
-         }
-         return sum;
-       }, 0);
+      const pastTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1));
+      openingBalance = pastTransactions.reduce((sum, t) => {
+        if (t.paymentMethod !== 'Cash') {
+          // If filtering by a specific bank account, ONLY count manual transactions linked to that bank
+          if (bankAccountId && t.bankAccountId !== bankAccountId) return sum;
+          return t.type === 'Income' ? sum + t.amount : sum - t.amount;
+        }
+        return sum;
+      }, 0);
     }
 
     const allTransactions = await getAggregatedTransactions(startDate, endDate);
     let bankTransactions = allTransactions.filter(t => t.paymentMethod !== 'Cash');
-    
+
     if (bankAccountId) {
-       bankTransactions = bankTransactions.filter(t => t.bankAccountId === bankAccountId);
+      bankTransactions = bankTransactions.filter(t => t.bankAccountId === bankAccountId);
     }
-    
+
     const totalBankIn = bankTransactions.filter(t => t.type === 'Income').reduce((sum, t) => sum + t.amount, 0);
     const totalBankOut = bankTransactions.filter(t => t.type === 'Expense').reduce((sum, t) => sum + t.amount, 0);
-    
+
     const closingBalance = openingBalance + totalBankIn - totalBankOut;
 
     res.status(200).json({
@@ -363,15 +447,15 @@ export const getPatientBalances = async (req, res) => {
     // Billed amount (SaleBill grandTotal, Appointment fees) 
     // Paid amount (SaleBill amountPaid, Appointment fees paid)
     // For MVP, if SaleBill balanceAmt > 0, we track it.
-    
+
     const saleBills = await SaleBill.find({ balanceAmt: { $gt: 0 }, status: "Saved" }).populate("patientId");
-    
+
     const patientMap = {};
-    
+
     saleBills.forEach(bill => {
       // Sometimes patientId might be string or ObjectId. Let's use name + mobile if ID missing
       const pKey = bill.patientId ? bill.patientId.toString() : `${bill.patientName}_${bill.patientMobile}`;
-      
+
       if (!patientMap[pKey]) {
         patientMap[pKey] = {
           patientId: bill.patientId,
@@ -383,11 +467,11 @@ export const getPatientBalances = async (req, res) => {
           bills: []
         };
       }
-      
+
       patientMap[pKey].totalBilled += Number(bill.grandTotal) || 0;
       patientMap[pKey].totalPaid += Number(bill.amountPaid) || 0;
       patientMap[pKey].totalDue += Number(bill.balanceAmt) || 0;
-      
+
       patientMap[pKey].bills.push({
         date: bill.billDate,
         billNo: bill.billNo,
@@ -410,9 +494,10 @@ export const getIncomeDetails = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const transactions = await getAggregatedTransactions(startDate, endDate);
-    
-    const incomeTransactions = transactions.filter(t => t.type === 'Income');
-    
+
+    // Exclude Contra (Transfer) and Opening Balance entries from regular Income
+    const incomeTransactions = transactions.filter(t => t.type === 'Income' && !(t.source === 'Manual' && (t.category.includes('Transfer') || t.category.includes('Opening Balance'))));
+
     const categoryTotals = {};
     incomeTransactions.forEach(t => {
       categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
@@ -427,13 +512,36 @@ export const getIncomeDetails = async (req, res) => {
   }
 };
 
+export const getContraDetails = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+    const transactions = await getAggregatedTransactions(startDate, endDate);
+
+    // Contra entries are Manual transactions that are transfers. We filter by type='Expense' so each transfer only shows up once.
+    const contraTransactions = transactions.filter(t => t.source === 'Manual' && t.category.includes('Transfer') && t.type === 'Expense');
+
+    const categoryTotals = {};
+    contraTransactions.forEach(t => {
+      categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
+    });
+
+    res.status(200).json({
+      transactions: contraTransactions,
+      categoryTotals
+    });
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching Contra details", error: error.message });
+  }
+};
+
 export const getPaymentDetails = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
     const transactions = await getAggregatedTransactions(startDate, endDate);
-    
-    const paymentTransactions = transactions.filter(t => t.type === 'Expense');
-    
+
+    // Exclude Contra (Transfer) and Opening Balance entries from regular Payments
+    const paymentTransactions = transactions.filter(t => t.type === 'Expense' && !(t.source === 'Manual' && (t.category.includes('Transfer') || t.category.includes('Opening Balance'))));
+
     const categoryTotals = {};
     paymentTransactions.forEach(t => {
       categoryTotals[t.category] = (categoryTotals[t.category] || 0) + t.amount;
@@ -451,7 +559,7 @@ export const getPaymentDetails = async (req, res) => {
 export const getAccountsReport = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
-    
+
     // Fetch all bank accounts to track their balances individually
     const banks = await BankAccount.find();
     const bankBalances = {};
@@ -486,10 +594,10 @@ export const getAccountsReport = async (req, res) => {
     }
 
     const transactions = await getAggregatedTransactions(startDate, endDate);
-    
+
     const accounts = {};
     let cashChange = 0, pettyCashChange = 0, uncategorizedBankChange = 0;
-    
+
     transactions.forEach(t => {
       const isOpeningBalEntry = (t.category === 'Opening Balance' || t.category === 'Manual: Opening Balance');
       const amt = t.type === 'Income' ? t.amount : t.type === 'Expense' ? -t.amount : 0;
@@ -502,12 +610,12 @@ export const getAccountsReport = async (req, res) => {
         } else {
           if (t.bankAccountId && bankBalances[t.bankAccountId]) {
             bankBalances[t.bankAccountId].opening += amt;
-            bankBalances[t.bankAccountId].closing += amt; 
+            bankBalances[t.bankAccountId].closing += amt;
           } else {
             openingUncategorizedBank += amt;
           }
         }
-        return; 
+        return;
       }
 
       if (!accounts[t.category]) {
@@ -549,37 +657,118 @@ export const getAccountsReport = async (req, res) => {
   }
 };
 
-export const addManualTransaction = async (req, res) => {
+export const checkSufficientBalance = async (method, bankId, amount) => {
+  const allTransactions = await getAggregatedTransactions(null, null);
+  let availableBalance = 0;
+
+  if (['Bank Transfer', 'Cheque', 'UPI'].includes(method)) {
+    if (!bankId) throw new Error("Bank account is required for this transaction.");
+    const bank = await BankAccount.findById(bankId);
+    if (bank) availableBalance += bank.openingBalance || 0;
+
+    allTransactions.forEach(t => {
+      if (t.bankAccountId === String(bankId)) {
+        if (t.type === 'Income') availableBalance += t.amount;
+        if (t.type === 'Expense') availableBalance -= t.amount;
+      }
+    });
+  } else if (method === 'Cash on Hands' || method === 'Cash' || method === 'Petty Cash') {
+    const isCash = method === 'Cash' || method === 'Cash on Hands';
+    allTransactions.forEach(t => {
+      const tMethod = t.paymentMethod;
+      const match = isCash ? (tMethod === 'Cash' || tMethod === 'Cash on Hands') : (tMethod === method);
+      if (match) {
+        if (t.type === 'Income') availableBalance += t.amount;
+        if (t.type === 'Expense') availableBalance -= t.amount;
+      }
+    });
+  }
+
+  if (Number(amount) > availableBalance) {
+    throw new Error(`Insufficient Balance! Available balance in ${method} is ₹${availableBalance.toLocaleString()}. Cannot process ₹${Number(amount).toLocaleString()}.`);
+  }
+};
+
+export const addPayment = async (req, res) => {
   try {
-    const { date, type, category, amount, paymentMethod, referenceNo, description, bankAccountId, transferFrom, transferTo, fromBankAccountId, toBankAccountId } = req.body;
-    
-    // Handle Dual-Entry Transfers (e.g. Bank to Petty Cash)
-    if (type === 'Transfer' && transferFrom && transferTo) {
-      const withdrawal = new ManualTransaction({
-        date, type: "Expense", category: `Transfer to ${transferTo}`, amount, 
-        paymentMethod: transferFrom, referenceNo, description,
-        bankAccountId: fromBankAccountId || null
-      });
-      const deposit = new ManualTransaction({
-        date, type: "Income", category: `Transfer from ${transferFrom}`, amount,
-        paymentMethod: transferTo, referenceNo, description,
-        bankAccountId: toBankAccountId || null
-      });
-      
-      await withdrawal.save();
-      await deposit.save();
-      return res.status(201).json({ message: "Transfer successful", transactions: [withdrawal, deposit] });
+    const { date, category, amount, paymentMethod, referenceNo, description, bankAccountId, receiptId } = req.body;
+    let paymentRefNo = req.body.paymentRefNo;
+
+    if (!paymentRefNo) {
+      let counter = await Counter.findOne({ key: "paymentRefNo" });
+      if (!counter) counter = await Counter.create({ key: "paymentRefNo", seq: 1 });
+      else counter = await Counter.findOneAndUpdate({ key: "paymentRefNo" }, { $inc: { seq: 1 } }, { new: true });
+      paymentRefNo = `PR-${String(counter.seq).padStart(2, '0')}`;
     }
 
-    // Normal Single-Entry
-    const transaction = new ManualTransaction({
-      date, type, category, amount, paymentMethod, referenceNo, description, 
-      bankAccountId: bankAccountId || null
+    try {
+      await checkSufficientBalance(paymentMethod, bankAccountId, amount);
+    } catch (balanceError) {
+      return res.status(400).json({ message: balanceError.message });
+    }
+
+    const transaction = new Payment({
+      date, category, amount, paymentMethod, referenceNo, description,
+      bankAccountId: bankAccountId || null,
+      paymentRefNo,
+      receiptId: receiptId || ""
     });
     await transaction.save();
-    res.status(201).json({ message: "Transaction added successfully", transaction });
+    res.status(201).json({ message: "Payment added successfully", transaction });
   } catch (error) {
-    res.status(500).json({ message: "Error adding transaction", error: error.message });
+    res.status(500).json({ message: "Error adding payment", error: error.message });
+  }
+};
+
+export const addReceipt = async (req, res) => {
+  try {
+    const { date, category, amount, paymentMethod, referenceNo, description, bankAccountId, receiptId } = req.body;
+    let receiptRefNo = req.body.receiptRefNo;
+
+    if (!receiptRefNo) {
+      let counter = await Counter.findOne({ key: "receiptRefNo" });
+      if (!counter) counter = await Counter.create({ key: "receiptRefNo", seq: 1 });
+      else counter = await Counter.findOneAndUpdate({ key: "receiptRefNo" }, { $inc: { seq: 1 } }, { new: true });
+      receiptRefNo = `Rec-${String(counter.seq).padStart(2, '0')}`;
+    }
+
+    const transaction = new Receipt({
+      date, category, amount, paymentMethod, referenceNo, description,
+      bankAccountId: bankAccountId || null,
+      receiptRefNo,
+      receiptId: receiptId || ""
+    });
+    await transaction.save();
+    res.status(201).json({ message: "Receipt added successfully", transaction });
+  } catch (error) {
+    res.status(500).json({ message: "Error adding receipt", error: error.message });
+  }
+};
+
+export const addContra = async (req, res) => {
+  try {
+    const { date, amount, transferFrom, transferTo, fromBankAccountId, toBankAccountId, referenceNo, description } = req.body;
+
+    // Validation
+    if (transferFrom === transferTo) {
+      return res.status(400).json({ message: "Cannot transfer to the same account" });
+    }
+
+    try {
+      await checkSufficientBalance(transferFrom, fromBankAccountId, amount);
+    } catch (balanceError) {
+      return res.status(400).json({ message: balanceError.message });
+    }
+
+    const transaction = new Contra({
+      date, amount, transferFrom, transferTo, referenceNo, description,
+      fromBankAccountId: fromBankAccountId || null,
+      toBankAccountId: toBankAccountId || null
+    });
+    await transaction.save();
+    res.status(201).json({ message: "Transfer successful", transaction });
+  } catch (error) {
+    res.status(500).json({ message: "Error adding transfer", error: error.message });
   }
 };
 
@@ -587,7 +776,22 @@ export const addManualTransaction = async (req, res) => {
 export const getBankAccounts = async (req, res) => {
   try {
     const banks = await BankAccount.find();
-    res.status(200).json(banks);
+    const allTransactions = await getAggregatedTransactions(null, null);
+
+    const banksWithBalance = banks.map(b => {
+      let closing = b.openingBalance || 0;
+      const bankId = b._id.toString();
+
+      allTransactions.forEach(t => {
+        if (t.bankAccountId === bankId) {
+          const amt = t.type === 'Income' ? t.amount : t.type === 'Expense' ? -t.amount : 0;
+          closing += amt;
+        }
+      });
+      return { ...b.toObject(), currentBalance: closing };
+    });
+
+    res.status(200).json(banksWithBalance);
   } catch (error) {
     res.status(500).json({ message: "Error fetching bank accounts", error: error.message });
   }
@@ -608,28 +812,28 @@ export const addBankAccount = async (req, res) => {
 export const getLedgerMasters = async (req, res) => {
   try {
     const masters = await LedgerMaster.find();
-    
+
     const flatMasters = [];
     masters.forEach(m => {
+      flatMasters.push({
+        _id: m._id,
+        category: m.category,
+        subcategory: m.subcategory,
+        ledgerName: null,
+        ledgerCode: null,
+        status: "Active"
+      });
+
+      m.ledgers.forEach(l => {
         flatMasters.push({
-            _id: m._id,
-            category: m.category,
-            subcategory: m.subcategory,
-            ledgerName: null,
-            ledgerCode: null,
-            status: "Active"
+          _id: l._id,
+          category: m.category,
+          subcategory: m.subcategory,
+          ledgerName: l.ledgerName,
+          ledgerCode: l.ledgerCode,
+          status: l.status
         });
-        
-        m.ledgers.forEach(l => {
-            flatMasters.push({
-                _id: l._id,
-                category: m.category,
-                subcategory: m.subcategory,
-                ledgerName: l.ledgerName,
-                ledgerCode: l.ledgerCode,
-                status: l.status
-            });
-        });
+      });
     });
 
     res.status(200).json(flatMasters);
@@ -641,9 +845,9 @@ export const getLedgerMasters = async (req, res) => {
 export const addLedgerMaster = async (req, res) => {
   try {
     const { category, subcategory, ledgerName } = req.body;
-    
+
     let ledgerCode = "";
-    
+
     if (ledgerName && ledgerName.trim() !== "") {
       // Calculate global next number only if it is a Ledger
       const allMasters = await LedgerMaster.find();
@@ -653,8 +857,8 @@ export const addLedgerMaster = async (req, res) => {
           if (l.ledgerCode) {
             const numMatch = l.ledgerCode.match(/\d+$/);
             if (numMatch) {
-               const num = parseInt(numMatch[0], 10);
-               if (num > maxNum) maxNum = num;
+              const num = parseInt(numMatch[0], 10);
+              if (num > maxNum) maxNum = num;
             }
           }
         }
@@ -662,7 +866,7 @@ export const addLedgerMaster = async (req, res) => {
       const nextNum = maxNum + 1;
       // Format to minimum 4 digits (e.g., 0001, 0006)
       const numStr = String(nextNum).padStart(4, '0');
-      
+
       // Determine Prefix
       let prefix = "L";
       switch (category) {
@@ -674,14 +878,14 @@ export const addLedgerMaster = async (req, res) => {
         case "Current Liabilities": prefix = "CL"; break;
         case "Capital Account": prefix = "C"; break;
       }
-      
+
       ledgerCode = `${prefix}${numStr}`;
     }
 
     if (!ledgerName || ledgerName.trim() === "") {
       let master = await LedgerMaster.findOne({ category, subcategory });
       if (master) {
-          return res.status(400).json({ message: "Category already exists" });
+        return res.status(400).json({ message: "Category already exists" });
       }
       master = new LedgerMaster({ category, subcategory, ledgers: [] });
       await master.save();
@@ -689,7 +893,7 @@ export const addLedgerMaster = async (req, res) => {
     } else {
       let master = await LedgerMaster.findOne({ category, subcategory });
       if (!master) {
-          master = new LedgerMaster({ category, subcategory, ledgers: [] });
+        master = new LedgerMaster({ category, subcategory, ledgers: [] });
       }
       master.ledgers.push({ ledgerName, ledgerCode });
       await master.save();
@@ -705,15 +909,15 @@ export const deleteLedgerMaster = async (req, res) => {
     const { id } = req.params;
     let master = await LedgerMaster.findById(id);
     if (master) {
-       await LedgerMaster.findByIdAndDelete(id);
-       return res.status(200).json({ message: "Category deleted" });
+      await LedgerMaster.findByIdAndDelete(id);
+      return res.status(200).json({ message: "Category deleted" });
     }
-    
+
     master = await LedgerMaster.findOne({ "ledgers._id": id });
     if (master) {
-       master.ledgers = master.ledgers.filter(l => l._id.toString() !== id);
-       await master.save();
-       return res.status(200).json({ message: "Ledger deleted" });
+      master.ledgers = master.ledgers.filter(l => l._id.toString() !== id);
+      await master.save();
+      return res.status(200).json({ message: "Ledger deleted" });
     }
     res.status(404).json({ message: "Not found" });
   } catch (error) {

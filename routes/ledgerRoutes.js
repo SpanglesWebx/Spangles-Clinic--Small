@@ -5,8 +5,11 @@ import {
   getPatientBalances,
   getIncomeDetails,
   getPaymentDetails,
+  getContraDetails,
   getAccountsReport,
-  addManualTransaction,
+  addPayment,
+  addReceipt,
+  addContra,
   getBankAccounts,
   addBankAccount,
   getLedgerMasters,
@@ -21,9 +24,12 @@ router.get("/bankbook", getBankbook);
 router.get("/patient-balances", getPatientBalances);
 router.get("/income", getIncomeDetails);
 router.get("/payment", getPaymentDetails);
+router.get("/contra", getContraDetails);
 router.get("/report", getAccountsReport);
 
-router.post("/manual", addManualTransaction);
+router.post("/payment", addPayment);
+router.post("/receipt", addReceipt);
+router.post("/contra", addContra);
 
 // Bank Accounts
 router.get("/banks", getBankAccounts);
