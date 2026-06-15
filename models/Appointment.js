@@ -15,7 +15,7 @@ const appointmentSchema = new mongoose.Schema(
       mobile: String,
       age: Number,
       gender: String,          // ⭐ ADD
-      bloodGroup: String 
+      bloodGroup: String
     },
 
     doctor: {
@@ -79,6 +79,8 @@ const appointmentSchema = new mongoose.Schema(
         createdAt: { type: Date, default: Date.now },
       }
     ],
+    diagnosisDescription: { type: String },
+    labDescription: { type: String },
     labTests: [
       {
         _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
@@ -112,7 +114,7 @@ const appointmentSchema = new mongoose.Schema(
         createdAt: { type: Date, default: Date.now },
       }
     ],
-        // ... inside appointmentSchema definition, near diagnosis:
+    // ... inside appointmentSchema definition, near diagnosis:
     prescriptions: [
       {
         _id: { type: mongoose.Schema.Types.ObjectId, auto: true },
@@ -120,10 +122,10 @@ const appointmentSchema = new mongoose.Schema(
         category: String,        // 'Tablet' | 'Syrup' | 'Injection'
         medicineName: String,
         strength: String,        // e.g. '500mg' or '2ml'
-duration: {
-  days: String,      // "7"
-  timing: String     // "After Meals"
-},
+        duration: {
+          days: String,      // "7"
+          timing: String     // "After Meals"
+        },
         routine: String,         // e.g. 'Thrice Daily'
         custom: {                // optional custom dosing
           preset: String,
@@ -138,7 +140,7 @@ duration: {
       }
     ],
 
-    
+
     services: [
       {
         _id: { type: mongoose.Schema.Types.ObjectId, auto: true },

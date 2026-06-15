@@ -10,6 +10,7 @@ import Contra from "../models/Contra.js";
 import BankAccount from "../models/BankAccount.js";
 import Patient from "../models/Patient.js";
 import LedgerMaster from "../models/LedgerMaster.js";
+import IPAdmission from "../models/IPAdmission.js";
 
 // Helper function to build date filter
 const buildDateFilter = (startDate, endDate, dateField = "createdAt") => {
@@ -131,6 +132,32 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
 
 
 
+
+  // 4. IP Admissions (Income)
+  const ipAdmissions = await IPAdmission.find({
+    ...buildDateFilter(startDate, endDate, "updatedAt"),
+    "billing.paymentStatus": "Paid"
+  }).populate("patient");
+  ipAdmissions.forEach(ip => {
+    const paymentMethod = ip.billing.paymentMode || "Cash";
+    if (restrictPaymentMethod && (Array.isArray(restrictPaymentMethod) ? !restrictPaymentMethod.includes(paymentMethod) : restrictPaymentMethod !== paymentMethod)) return;
+
+    if (Number(ip.billing.totalAmount) > 0) {
+      transactions.push({
+        id: `IP-${ip._id}`,
+        date: ip.updatedAt || ip.createdAt,
+        type: "Income",
+        category: "IP Billing",
+        description: `IP Admission - ${ip.patient?.patientName || "Unknown"}`,
+        amount: Number(ip.billing.totalAmount),
+        paymentMethod,
+        bankAccountId: ip.billing.bankAccountId?._id?.toString() || ip.billing.bankAccountId?.toString() || null,
+        referenceNo: ip.billing.payId || ip._id.toString(),
+        receiptId: ip.billing.payId || ip._id.toString(),
+        source: "IPAdmission",
+      });
+    }
+  });
 
   // 8. Inventory Purchases (Expense)
   const purchases = await Purchase.find({
@@ -490,6 +517,57 @@ export const getPatientBalances = async (req, res) => {
   }
 };
 
+export const getSupplierBalances = async (req, res) => {
+  try {
+    const purchases = await Purchase.find({ status: "Received" }).populate("supplier");
+
+    const supplierMap = {};
+
+    purchases.forEach(pur => {
+      const sKey = pur.supplier ? pur.supplier._id.toString() : pur.supplierName;
+
+      const billAmt = Number(pur.billAmount) || 0;
+      const paidAmt = Number(pur.paidAmount) || 0;
+      const dueAmt = billAmt - paidAmt;
+
+      if (dueAmt > 0) {
+        if (!supplierMap[sKey]) {
+          supplierMap[sKey] = {
+            supplierId: pur.supplier ? pur.supplier._id : null,
+            name: pur.supplierName || (pur.supplier && pur.supplier.supplierName ? pur.supplier.supplierName : "Unknown"),
+            phone: pur.supplierPhone || (pur.supplier && pur.supplier.phone ? pur.supplier.phone : "N/A"),
+            companyName: pur.supplier && pur.supplier.companyName ? pur.supplier.companyName : "",
+            totalBilled: 0,
+            totalPaid: 0,
+            totalDue: 0,
+            bills: []
+          };
+        }
+
+        supplierMap[sKey].totalBilled += billAmt;
+        supplierMap[sKey].totalPaid += paidAmt;
+        supplierMap[sKey].totalDue += dueAmt;
+
+        supplierMap[sKey].bills.push({
+          date: pur.invoiceDate || pur.createdAt,
+          billNo: pur.invoiceNumber || pur.purchaseOrderNo,
+          amount: billAmt,
+          paid: paidAmt,
+          due: dueAmt,
+          source: "Purchase",
+          items: pur.items || []
+        });
+      }
+    });
+
+    const balances = Object.values(supplierMap).sort((a, b) => b.totalDue - a.totalDue);
+
+    res.status(200).json(balances);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching Supplier Balances", error: error.message });
+  }
+};
+
 export const getIncomeDetails = async (req, res) => {
   try {
     const { startDate, endDate } = req.query;
@@ -572,6 +650,7 @@ export const getAccountsReport = async (req, res) => {
     });
 
     let openingCash = 0, openingPettyCash = 0, openingUncategorizedBank = 0;
+    const accounts = {};
 
     // Calculate Opening Balances (prior to startDate)
     if (startDate) {
@@ -590,13 +669,26 @@ export const getAccountsReport = async (req, res) => {
             openingUncategorizedBank += amt;
           }
         }
+
+        // Accumulate opening balances for other accounts (Income/Expense/etc.)
+        if (!accounts[t.category]) {
+          accounts[t.category] = { opening: 0, debit: 0, credit: 0, balance: 0, type: t.type };
+        }
+        if (t.type === 'Income') {
+          accounts[t.category].opening += t.amount;
+          accounts[t.category].balance += t.amount;
+        } else if (t.type === 'Expense') {
+          accounts[t.category].opening += t.amount;
+          accounts[t.category].balance += t.amount;
+        }
       });
     }
 
     const transactions = await getAggregatedTransactions(startDate, endDate);
-
-    const accounts = {};
     let cashChange = 0, pettyCashChange = 0, uncategorizedBankChange = 0;
+    let cashDebit = 0, cashCredit = 0;
+    let pettyCashDebit = 0, pettyCashCredit = 0;
+    let uncategorizedBankDebit = 0, uncategorizedBankCredit = 0;
 
     transactions.forEach(t => {
       const isOpeningBalEntry = (t.category === 'Opening Balance' || t.category === 'Manual: Opening Balance');
@@ -619,7 +711,7 @@ export const getAccountsReport = async (req, res) => {
       }
 
       if (!accounts[t.category]) {
-        accounts[t.category] = { debit: 0, credit: 0, balance: 0, type: t.type };
+        accounts[t.category] = { opening: 0, debit: 0, credit: 0, balance: 0, type: t.type };
       }
       if (t.type === 'Income') {
         accounts[t.category].credit += t.amount;
@@ -631,13 +723,21 @@ export const getAccountsReport = async (req, res) => {
 
       if (t.paymentMethod === 'Cash' || t.paymentMethod === 'Cash on Hands') {
         cashChange += amt;
+        if (t.type === 'Income') cashDebit += t.amount;
+        if (t.type === 'Expense') cashCredit += t.amount;
       } else if (t.paymentMethod === 'Petty Cash') {
         pettyCashChange += amt;
+        if (t.type === 'Income') pettyCashDebit += t.amount;
+        if (t.type === 'Expense') pettyCashCredit += t.amount;
       } else {
         if (t.bankAccountId && bankBalances[t.bankAccountId]) {
           bankBalances[t.bankAccountId].closing += amt;
+          if (t.type === 'Income') bankBalances[t.bankAccountId].debit += t.amount;
+          if (t.type === 'Expense') bankBalances[t.bankAccountId].credit += t.amount;
         } else {
           uncategorizedBankChange += amt;
+          if (t.type === 'Income') uncategorizedBankDebit += t.amount;
+          if (t.type === 'Expense') uncategorizedBankCredit += t.amount;
         }
       }
     });
@@ -646,9 +746,9 @@ export const getAccountsReport = async (req, res) => {
       accounts,
       transactionsCount: transactions.length,
       balances: {
-        cash: { opening: openingCash, closing: openingCash + cashChange },
-        pettyCash: { opening: openingPettyCash, closing: openingPettyCash + pettyCashChange },
-        uncategorizedBank: { opening: openingUncategorizedBank, closing: openingUncategorizedBank + uncategorizedBankChange },
+        cash: { opening: openingCash, debit: cashDebit, credit: cashCredit, closing: openingCash + cashChange },
+        pettyCash: { opening: openingPettyCash, debit: pettyCashDebit, credit: pettyCashCredit, closing: openingPettyCash + pettyCashChange },
+        uncategorizedBank: { opening: openingUncategorizedBank, debit: uncategorizedBankDebit, credit: uncategorizedBankCredit, closing: openingUncategorizedBank + uncategorizedBankChange },
         banks: Object.values(bankBalances)
       }
     });

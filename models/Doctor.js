@@ -64,6 +64,7 @@ const doctorSchema = new mongoose.Schema({
   // Payout / Salary
   doctorType: { type: String, enum: ["Normal", "Surgeon", "Anesthetist"], default: "Normal" },
   salary: { type: Number },
+  consultationFee: { type: Number },
   surgeryFeePerCase: { type: Number },
   anesthesiaFeePerCase: { type: Number },
 

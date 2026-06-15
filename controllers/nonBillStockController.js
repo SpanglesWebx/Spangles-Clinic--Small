@@ -113,6 +113,16 @@ export const getNonBillStocks = async (req, res) => {
     if (req.query.productCode) {
       filter.productCode = req.query.productCode;
     }
+    if (req.query.date) {
+      const startOfDay = new Date(req.query.date);
+      const endOfDay = new Date(req.query.date);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      filter.$or = [
+        { createdAt: { $gte: startOfDay, $lte: endOfDay } },
+        { updatedAt: { $gte: startOfDay, $lte: endOfDay } },
+        { "batches.stockedDate": { $gte: startOfDay, $lte: endOfDay } }
+      ];
+    }
 
     const stocks = await NonBillStock
       .find(filter)

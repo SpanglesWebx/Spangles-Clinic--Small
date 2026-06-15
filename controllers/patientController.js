@@ -127,9 +127,13 @@ export const createPatient = async (req, res) => {
 export const listPatients = async (req, res) => {
   try {
     console.log("Listing patients, sort:", req.query.sort);
+    const query = {};
+    if (req.query.mobile) {
+      query.mobile = req.query.mobile;
+    }
     const sort = req.query.sort === "oldest" ? { createdAt: 1 } : { createdAt: -1 };
     console.log("DB Call: Patient.find().sort()");
-    const patients = await Patient.find().sort(sort);
+    const patients = await Patient.find(query).sort(sort);
     console.log("DB Call Success, count:", patients.length);
     res.json(patients);
   } catch (error) {

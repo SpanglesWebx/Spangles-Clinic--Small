@@ -127,9 +127,22 @@ export const createStock = async (req, res) => {
 };
 
 
-export const listStocks = async (_req, res) => {
+export const listStocks = async (req, res) => {
   try {
-    const stocks = await Stock.find().sort({ createdAt: -1 }).lean();
+    let filter = {};
+    if (req.query.date) {
+      const startOfDay = new Date(req.query.date);
+      const endOfDay = new Date(req.query.date);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      filter = {
+        $or: [
+          { createdAt: { $gte: startOfDay, $lte: endOfDay } },
+          { updatedAt: { $gte: startOfDay, $lte: endOfDay } },
+          { "batches.stockedDate": { $gte: startOfDay, $lte: endOfDay } }
+        ]
+      };
+    }
+    const stocks = await Stock.find(filter).sort({ createdAt: -1 }).lean();
     
     // 🔹 Dynamically get values from the Purchase DB for each batch
     const { default: Purchase } = await import("../models/Purchase.js");

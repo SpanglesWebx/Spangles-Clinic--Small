@@ -3,7 +3,14 @@ import PurchaseOrder from "../models/PurchaseOrder.js";
 // GET /api/purchase-orders
 export const getPurchaseOrders = async (req, res) => {
   try {
-    const pos = await PurchaseOrder.find().sort({ createdAt: -1 });
+    let filter = {};
+    if (req.query.date) {
+      const startOfDay = new Date(req.query.date);
+      const endOfDay = new Date(req.query.date);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      filter.createdAt = { $gte: startOfDay, $lte: endOfDay };
+    }
+    const pos = await PurchaseOrder.find(filter).sort({ createdAt: -1 });
     res.json(pos);
   } catch (error) {
     res.status(500).json({ message: "Failed to fetch purchase orders", error: error.message });

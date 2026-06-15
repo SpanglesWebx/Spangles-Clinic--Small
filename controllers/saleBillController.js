@@ -126,6 +126,12 @@ export const listSaleBills = async (req, res) => {
   try {
     const filter = {};
     if (req.query.paymentStatus) filter.paymentStatus = req.query.paymentStatus;
+    if (req.query.date) {
+      const startOfDay = new Date(req.query.date);
+      const endOfDay = new Date(req.query.date);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      filter.createdAt = { $gte: startOfDay, $lte: endOfDay };
+    }
     const bills = await SaleBill.find(filter).sort({ createdAt: -1 }).limit(200);
     res.json(bills);
   } catch (e) {

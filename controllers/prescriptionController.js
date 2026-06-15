@@ -19,7 +19,14 @@ export const createPrescriptions = async (req, res) => {
 // Get all prescriptions with details
 export const getAllPrescriptions = async (req, res) => {
   try {
-    const prescriptions = await Prescription.find()
+    let filter = {};
+    if (req.query.date) {
+      const startOfDay = new Date(req.query.date);
+      const endOfDay = new Date(req.query.date);
+      endOfDay.setUTCHours(23, 59, 59, 999);
+      filter.createdAt = { $gte: startOfDay, $lte: endOfDay };
+    }
+    const prescriptions = await Prescription.find(filter)
       .populate("patientId", "patientName patientId")
       .populate("doctorId", "doctorName department")
       .sort({ createdAt: -1 });

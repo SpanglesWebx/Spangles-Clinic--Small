@@ -156,8 +156,20 @@ export const createPurchase = async (req, res) => {
 };
 
 /* ✅ LIST PURCHASES */
-export const listPurchases = async (_req, res) => {
-  const purchases = await Purchase.find()
+export const listPurchases = async (req, res) => {
+  let filter = {};
+  if (req.query.date) {
+    const startOfDay = new Date(req.query.date);
+    const endOfDay = new Date(req.query.date);
+    endOfDay.setUTCHours(23, 59, 59, 999);
+    filter.$or = [
+      { createdAt: { $gte: startOfDay, $lte: endOfDay } },
+      { deliveryDate: { $gte: startOfDay, $lte: endOfDay } },
+      { invoiceDate: { $gte: startOfDay, $lte: endOfDay } }
+    ];
+  }
+
+  const purchases = await Purchase.find(filter)
     .populate("supplier")
     .sort({ createdAt: -1 });
 
