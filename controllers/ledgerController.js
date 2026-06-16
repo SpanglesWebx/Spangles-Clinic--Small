@@ -11,6 +11,7 @@ import BankAccount from "../models/BankAccount.js";
 import Patient from "../models/Patient.js";
 import LedgerMaster from "../models/LedgerMaster.js";
 import IPAdmission from "../models/IPAdmission.js";
+import Stock, { NonBillStock } from "../models/Stock.js";
 
 // Helper function to build date filter
 const buildDateFilter = (startDate, endDate, dateField = "createdAt") => {
@@ -55,8 +56,8 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         amount: Number(appt.consultationFee),
         paymentMethod,
         bankAccountId: appt.bankAccountId?._id?.toString() || appt.bankAccountId?.toString() || null,
-        referenceNo: appt.appointmentId || "",
-        receiptId: appt.appointmentId || "",
+        referenceNo: appt.payId || appt.appointmentId || "",
+        receiptId: appt.payId || appt.appointmentId || "",
         source: "Appointment",
       });
     }
@@ -73,8 +74,8 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
             amount: Number(svc.fee),
             paymentMethod,
             bankAccountId: appt.bankAccountId?._id?.toString() || appt.bankAccountId?.toString() || null,
-            referenceNo: appt.appointmentId || "",
-            receiptId: appt.appointmentId || "",
+            referenceNo: appt.payId || appt.appointmentId || "",
+            receiptId: appt.payId || appt.appointmentId || "",
             source: "Appointment",
           });
         }
@@ -100,8 +101,8 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
       amount: Number(bill.amountPaid || bill.grandTotal), // Actual paid
       paymentMethod: bill.paymentMode || "Cash",
       bankAccountId: bill.bankAccountId?._id?.toString() || bill.bankAccountId?.toString() || null,
-      referenceNo: bill.billNo,
-      receiptId: bill.billNo,
+      referenceNo: bill.payId || bill.billNo,
+      receiptId: bill.payId || bill.billNo,
       source: "Pharmacy",
     });
   });
@@ -316,16 +317,17 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
   transactions.forEach(t => {
     let matchCode = "";
     let matchName = "";
+    let matchSubCategory = "";
+    let matchMasterCategory = "";
     for (const m of ledgerMasters) {
-      if (t.type === 'Income' && !m.category.includes('Income')) continue;
-      if (t.type === 'Expense' && !m.category.includes('Expense')) continue;
+      if (t.source !== 'Manual') {
+        if (t.type === 'Income' && !m.category.includes('Income')) continue;
+        if (t.type === 'Expense' && !m.category.includes('Expense')) continue;
+      }
 
       let targetCategory = t.category;
-      let cleanCategory = targetCategory;
-      if (t.type === 'Expense') {
-        cleanCategory = targetCategory.replace('Expense: ', '').replace('Manual: ', '');
-        targetCategory = cleanCategory;
-      }
+      let cleanCategory = targetCategory.replace('Expense: ', '').replace('Manual: ', '');
+      targetCategory = cleanCategory;
 
       let lMatch = m.ledgers.find(l => l.ledgerName === (t.type === 'Expense' ? t.description : targetCategory) || l.ledgerName === cleanCategory);
 
@@ -348,6 +350,8 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
       if (lMatch && lMatch.ledgerCode) {
         matchCode = lMatch.ledgerCode;
         matchName = lMatch.ledgerName;
+        matchSubCategory = m.subcategory;
+        matchMasterCategory = m.category;
         break;
       }
 
@@ -355,12 +359,16 @@ const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMeth
         if (m.ledgers.length > 0 && m.ledgers[0].ledgerCode) {
           matchCode = m.ledgers[0].ledgerCode;
           matchName = m.ledgers[0].ledgerName;
+          matchSubCategory = m.subcategory;
+          matchMasterCategory = m.category;
           break;
         }
       }
     }
     t.ledgerCode = matchCode;
     t.ledgerName = matchName;
+    t.subCategory = matchSubCategory || "";
+    t.masterCategory = matchMasterCategory || "";
   });
 
   // Sort chronologically (newest first). If date is same, fallback to _id timestamp.
@@ -1022,5 +1030,150 @@ export const deleteLedgerMaster = async (req, res) => {
     res.status(404).json({ message: "Not found" });
   } catch (error) {
     res.status(500).json({ message: "Error deleting ledger master", error: error.message });
+  }
+};
+
+export const getBalanceSheet = async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+
+    // 1. Fetch Aggregated Transactions
+    const transactions = await getAggregatedTransactions(startDate, endDate);
+
+    // 2. Fetch Bank Accounts (Baseline)
+    const bankAccounts = await BankAccount.find();
+
+    // 3. Calculate Cash and Bank Balances
+    let totalCash = 0;
+    let totalPettyCash = 0;
+    let totalBank = bankAccounts.reduce((sum, b) => sum + (Number(b.openingBalance) || 0), 0);
+
+    transactions.forEach(t => {
+      const amt = Number(t.amount) || 0;
+      if (t.paymentMethod === "Cash" || t.paymentMethod === "Cash on Hands") {
+        totalCash += (t.type === 'Income' ? amt : -amt);
+      } else if (t.paymentMethod === "Petty Cash") {
+        totalPettyCash += (t.type === 'Income' ? amt : -amt);
+      } else {
+        totalBank += (t.type === 'Income' ? amt : -amt);
+      }
+    });
+
+    // 4. Accounts Receivable (Patient Dues)
+    const SaleBill = (await import("../models/SaleBill.js")).default;
+    const unpaidBills = await SaleBill.find({ status: "Saved" });
+    const accountsReceivable = unpaidBills.reduce((sum, b) => sum + (Number(b.balanceAmt) || 0), 0);
+
+    // 5. Accounts Payable (Supplier Dues)
+    const Purchase = (await import("../models/Purchase.js")).default;
+    const receivedPurchases = await Purchase.find({ status: "Received" });
+    let accountsPayable = receivedPurchases.reduce((sum, p) => sum + ((Number(p.billAmount) || 0) - (Number(p.paidAmount) || 0)), 0);
+
+    // 6. Pharmacy Stock
+    const allStock = await Stock.find();
+    let pharmacyStockValue = 0;
+    allStock.forEach(item => {
+      if (item.batches) {
+        item.batches.forEach(batch => {
+          pharmacyStockValue += (Number(batch.purchasePrice) || 0) * (Number(batch.quantity) || 0);
+        });
+      }
+    });
+
+    // 7. Lab Stock
+    const allNonBillStock = await NonBillStock.find();
+    let labStockValue = 0;
+    allNonBillStock.forEach(item => {
+      if (item.batches) {
+        item.batches.forEach(batch => {
+          labStockValue += (Number(batch.purchasePrice) || 0) * (Number(batch.quantity) || 0);
+        });
+      }
+    });
+
+    // 8. Fixed Assets & Other Current Assets/Liabilities (from manual entries)
+    let fixedAssets = 0;
+    let otherCurrentAssets = 0;
+    let currentLiabilities = 0;
+    let longTermLiabilities = 0;
+    
+    // Also track net profit for reference
+    let totalIncome = 0;
+    let totalExpense = 0;
+
+    transactions.forEach(t => {
+      const amt = Number(t.amount) || 0;
+      const cat = t.masterCategory || "";
+      const subCat = t.subCategory || "";
+      const name = t.ledgerName || "";
+      
+      // Calculate basic Income/Expense
+      if (t.type === 'Income') totalIncome += amt;
+      if (t.type === 'Expense') totalExpense += amt;
+
+      const isSupplierLedger = name.toLowerCase() === "supplier balance" || subCat.toLowerCase() === "supplier balance";
+
+      if (isSupplierLedger) {
+        // Manual payment (Expense) reduces the liability. Receipt (Income) increases it.
+        accountsPayable += (t.type === 'Income' ? amt : -amt);
+      } else if (cat === "Fixed Assets") {
+        fixedAssets += (t.type === 'Expense' ? amt : -amt); // Expense = Asset Increase
+      } else if (cat === "Current Assets") {
+        otherCurrentAssets += (t.type === 'Expense' ? amt : -amt);
+      } else if (cat === "Current Liabilities") {
+        currentLiabilities += (t.type === 'Income' ? amt : -amt); // Income = Liability Increase
+      } else if (cat === "Long Term Liabilities") {
+        longTermLiabilities += (t.type === 'Income' ? amt : -amt);
+      }
+    });
+
+    // Calculate Total Assets
+    const totalAssets = 
+      totalCash + 
+      totalPettyCash + 
+      totalBank + 
+      accountsReceivable + 
+      pharmacyStockValue + 
+      labStockValue + 
+      fixedAssets + 
+      otherCurrentAssets;
+
+    // Calculate Total Liabilities
+    const totalLiabilities = 
+      accountsPayable + 
+      currentLiabilities + 
+      longTermLiabilities;
+
+    // Calculate Capital Fund
+    const capitalFund = totalAssets - totalLiabilities;
+
+    res.status(200).json({
+      assets: {
+        "Cash in Hand": totalCash + totalPettyCash,
+        "Bank Accounts": totalBank,
+        "Patient Receivables": accountsReceivable,
+        "Pharmacy Stock": pharmacyStockValue,
+        "Lab Stock": labStockValue,
+        "Fixed Assets": fixedAssets,
+        "Other Current Assets": otherCurrentAssets,
+        "Total Assets": totalAssets
+      },
+      liabilities: {
+        "Supplier Balance": accountsPayable,
+        "Current Liabilities": currentLiabilities,
+        "Long Term Liabilities": longTermLiabilities,
+        "Total Liabilities": totalLiabilities
+      },
+      capital: {
+        "Capital Fund": capitalFund
+      },
+      reference: {
+        "Net Profit (Cash Basis)": totalIncome - totalExpense
+      }
+    });
+
+  } catch (error) {
+    console.error("Error generating balance sheet:", error);
+    res.status(500).json({ message: "Server error", error: error.message });
   }
 };

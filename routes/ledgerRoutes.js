@@ -15,7 +15,8 @@ import {
   getLedgerMasters,
   addLedgerMaster,
   deleteLedgerMaster,
-  getSupplierBalances
+  getSupplierBalances,
+  getBalanceSheet
 } from "../controllers/ledgerController.js";
 
 const router = express.Router();
@@ -28,6 +29,7 @@ router.get("/income", getIncomeDetails);
 router.get("/payment", getPaymentDetails);
 router.get("/contra", getContraDetails);
 router.get("/report", getAccountsReport);
+router.get("/balance-sheet", getBalanceSheet);
 
 router.post("/payment", addPayment);
 router.post("/receipt", addReceipt);
