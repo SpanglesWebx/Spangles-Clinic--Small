@@ -17,14 +17,18 @@ import Stock, { NonBillStock } from "../models/Stock.js";
 const buildDateFilter = (startDate, endDate, dateField = "createdAt") => {
   const filter = {};
   if (startDate && endDate) {
+    const start = new Date(startDate);
+    start.setHours(0, 0, 0, 0);
     const end = new Date(endDate);
     end.setHours(23, 59, 59, 999);
     filter[dateField] = {
-      $gte: new Date(startDate),
+      $gte: start,
       $lte: end,
     };
   } else if (startDate) {
-    filter[dateField] = { $gte: new Date(startDate) };
+    const start = new Date(startDate);
+    start.setHours(0, 0, 0, 0);
+    filter[dateField] = { $gte: start };
   } else if (endDate) {
     const end = new Date(endDate);
     end.setHours(23, 59, 59, 999);
@@ -404,7 +408,7 @@ export const getPettyCashbook = async (req, res) => {
 
     let openingBalance = 0;
     if (startDate) {
-      const pastCashTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1), targetAccount);
+      const pastCashTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).setDate(new Date(startDate).getDate() - 1)), targetAccount);
       openingBalance = pastCashTransactions.reduce((sum, t) => {
         return t.type === 'Income' ? sum + t.amount : sum - t.amount;
       }, 0);
@@ -439,7 +443,7 @@ export const getBankbook = async (req, res) => {
 
     let openingBalance = 0;
     if (startDate) {
-      const pastTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1));
+      const pastTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).setDate(new Date(startDate).getDate() - 1)));
       openingBalance = pastTransactions.reduce((sum, t) => {
         if (t.paymentMethod !== 'Cash') {
           // If filtering by a specific bank account, ONLY count manual transactions linked to that bank
@@ -652,8 +656,10 @@ export const getAccountsReport = async (req, res) => {
     banks.forEach(b => {
       bankBalances[b._id.toString()] = {
         name: `${b.bankName} - ${b.accountNumber}`,
-        opening: b.openingBalance || 0,
-        closing: b.openingBalance || 0
+        opening: b.openingBalance,
+        closing: b.openingBalance,
+        debit: 0,
+        credit: 0
       };
     });
 
@@ -662,7 +668,7 @@ export const getAccountsReport = async (req, res) => {
 
     // Calculate Opening Balances (prior to startDate)
     if (startDate) {
-      const pastTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).getTime() - 1));
+      const pastTransactions = await getAggregatedTransactions(null, new Date(new Date(startDate).setDate(new Date(startDate).getDate() - 1)));
       pastTransactions.forEach(t => {
         const amt = t.type === 'Income' ? t.amount : t.type === 'Expense' ? -t.amount : 0;
         if (t.paymentMethod === 'Cash' || t.paymentMethod === 'Cash on Hands') {

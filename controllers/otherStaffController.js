@@ -1,4 +1,5 @@
 import OtherStaff from "../models/OtherStaff.js";
+import { isEmailUnique } from "../utils/emailValidation.js";
 
 // Get all other staff
 export const getOtherStaff = async (req, res) => {
@@ -29,6 +30,13 @@ export const createOtherStaff = async (req, res) => {
     if (existing) {
       return res.status(400).json({ message: "Username already exists" });
     }
+    
+    if (req.body.email) {
+      const unique = await isEmailUnique(req.body.email);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
     const newStaff = new OtherStaff(req.body);
     await newStaff.save();
     res.status(201).json(newStaff);
@@ -40,6 +48,13 @@ export const createOtherStaff = async (req, res) => {
 // Update other staff
 export const updateOtherStaff = async (req, res) => {
   try {
+    if (req.body.email) {
+      const unique = await isEmailUnique(req.body.email, req.params.id);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
+
     const updatedStaff = await OtherStaff.findByIdAndUpdate(
       req.params.id,
       req.body,

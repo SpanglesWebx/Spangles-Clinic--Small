@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import Nurse, { NurseDesignation } from "../models/Nurse.js";
+import { isEmailUnique } from "../utils/emailValidation.js";
 import Counter from "../models/Counter.js";
 import Role from "../models/Role.js";
 const pad4 = (n) => n.toString().padStart(4, "0");
@@ -107,6 +108,14 @@ export const createNurse = async (req, res) => {
     const nurseId = `NR${pad4(c.seq)}`;
 
     const b = req.body;
+    
+    if (b.email) {
+      const unique = await isEmailUnique(b.email);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
+    
     const { unit, unitId, role, roleId } = await resolveNurseFields(b);
     const designation =
       (await resolveDesignation(b)) || b.designation || role || "Nurse";
@@ -203,6 +212,14 @@ export const getNurse = async (req, res) => {
 export const updateNurse = async (req, res) => {
   try {
     const b = req.body;
+    
+    if (b.email) {
+      const unique = await isEmailUnique(b.email, req.params.id);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
+    
     const { unit, unitId, role, roleId } = await resolveNurseFields(b);
     const designation = await resolveDesignation(b);
 

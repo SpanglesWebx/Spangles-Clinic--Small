@@ -1,5 +1,6 @@
 import Doctor from "../models/Doctor.js";
 import Counter from "../models/Counter.js";
+import { isEmailUnique } from "../utils/emailValidation.js";
 
 const pad4 = (n) => n.toString().padStart(4, "0");
 
@@ -46,6 +47,13 @@ export const createDoctor = async (req, res) => {
     const doctorId = `DR${pad4(c.seq)}`;
 
     const body = req.body;
+    
+    if (body.email) {
+      const unique = await isEmailUnique(body.email);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
     const doc = {
       doctorId,
       doctorName: body.doctorName,
@@ -109,6 +117,13 @@ export const getDoctor = async (req, res) => {
 export const updateDoctor = async (req, res) => {
   try {
     const body = req.body;
+
+    if (body.email) {
+      const unique = await isEmailUnique(body.email, req.params.id);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
     const updates = {
       doctorName: body.doctorName,
       dob: body.dob ? new Date(body.dob) : undefined,

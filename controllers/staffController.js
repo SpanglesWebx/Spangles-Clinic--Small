@@ -1,4 +1,5 @@
 import Staff, { STAFF_DEPARTMENTS, STAFF_DESIGNATIONS } from "../models/Staff.js";
+import { isEmailUnique } from "../utils/emailValidation.js";
 
 // Get all staff (optionally filter by department)
 export const getAllStaff = async (req, res) => {
@@ -28,6 +29,13 @@ export const getStaffById = async (req, res) => {
 // Add new staff
 export const addStaff = async (req, res) => {
   try {
+    if (req.body.email) {
+      const unique = await isEmailUnique(req.body.email);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
+
     const staff = new Staff(req.body);
     await staff.save();
     res.status(201).json(staff);
@@ -39,6 +47,13 @@ export const addStaff = async (req, res) => {
 // Update staff
 export const updateStaff = async (req, res) => {
   try {
+    if (req.body.email) {
+      const unique = await isEmailUnique(req.body.email, req.params.id);
+      if (!unique) {
+        return res.status(400).json({ message: "This email address is already registered. Please use a different email address." });
+      }
+    }
+
     const staff = await Staff.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
