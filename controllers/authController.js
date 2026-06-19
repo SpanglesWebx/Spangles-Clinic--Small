@@ -111,10 +111,10 @@ export const getEmailByUsername = async (req, res) => {
   }
 
   try {
-    let user = await Doctor.findOne({ username });
-    if (!user) user = await Nurse.findOne({ username });
-    if (!user) user = await OtherStaff.findOne({ username });
-    if (!user) user = await Staff.findOne({ username });
+    let user = await Doctor.findOne({ $or: [{ username }, { doctorId: username }] });
+    if (!user) user = await Nurse.findOne({ $or: [{ username }, { nurseId: username }] });
+    if (!user) user = await OtherStaff.findOne({ $or: [{ username }, { staffId: username }] });
+    if (!user) user = await Staff.findOne({ $or: [{ username }, { staffId: username }] });
 
     if (!user || !user.email) {
       return res.status(404).json({ message: "No email associated with this username" });

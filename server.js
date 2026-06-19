@@ -32,6 +32,7 @@ import staffRoutes from "./routes/staffRoutes.js";
 import otherStaffRoutes from "./routes/otherStaffRoutes.js";
 import roomRoutes from "./routes/rooms.js";
 import ipAdmissionRoutes from "./routes/ipAdmissions.js";
+import reportRoutes from "./routes/reportRoutes.js";
 dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5005;
@@ -92,6 +93,7 @@ app.use("/api/lab-categories", labCategoryRoutes);
 app.use("/api/ledger", ledgerRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/ip-admissions", ipAdmissionRoutes);
+app.use("/api/reports", reportRoutes);
 
 // Dummy endpoint for scan catalog to avoid 404
 app.get("/api/scans/catalog", (req, res) => res.json([]));

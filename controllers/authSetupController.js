@@ -156,16 +156,20 @@ export const setupAccount = async (req, res) => {
   }
 
   try {
-    // Verify that the username isn't already taken by someone else
-    const userExists = async (username) => {
-      if (await Doctor.findOne({ username })) return true;
-      if (await Nurse.findOne({ username })) return true;
-      if (await OtherStaff.findOne({ username })) return true;
-      if (await Staff.findOne({ username })) return true;
+    // Verify that the username isn't already taken by SOMEONE ELSE
+    const userExists = async (username, email) => {
+      const doc = await Doctor.findOne({ username, email: { $ne: email } });
+      if (doc) return true;
+      const nur = await Nurse.findOne({ username, email: { $ne: email } });
+      if (nur) return true;
+      const os = await OtherStaff.findOne({ username, email: { $ne: email } });
+      if (os) return true;
+      const stf = await Staff.findOne({ username, email: { $ne: email } });
+      if (stf) return true;
       return false;
     };
 
-    const usernameExists = await userExists(newUsername);
+    const usernameExists = await userExists(newUsername, email);
     if (usernameExists) {
       return res.status(400).json({ message: "Username is already taken" });
     }

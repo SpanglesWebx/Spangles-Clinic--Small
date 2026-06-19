@@ -1,4 +1,4 @@
-import Stock, { Category, GenericName, HsnCode, Gst } from "../models/Stock.js";
+import Stock, { Category, GenericName, HsnCode, Gst, Unit } from "../models/Stock.js";
 import Counter from "../models/Counter.js";
 
 const pad4 = (n) => n.toString().padStart(4, "0");
@@ -321,6 +321,7 @@ export const deleteGst = async (req, res) => { try { await Gst.findByIdAndDelete
 export const listStrengths = async (req, res) => { res.json([]); };
 export const addStrength = async (req, res) => { res.json({}); };
 export const deleteStrength = async (req, res) => { res.json({success: true}); };
-export const listUnits = async (req, res) => { res.json([]); };
-export const addUnit = async (req, res) => { res.json({}); };
-export const deleteUnit = async (req, res) => { res.json({success: true}); };
+
+export const listUnits = async (req, res) => { try { res.json(await Unit.find()); } catch(e) { res.status(500).json({message: e.message}); } };
+export const addUnit = async (req, res) => { try { res.json(await Unit.create({name: req.body.name})); } catch(e) { res.status(400).json({message: "Failed to add unit"}); } };
+export const deleteUnit = async (req, res) => { try { await Unit.findByIdAndDelete(req.params.id); res.json({success: true}); } catch(e) { res.status(400).json({message: e.message}); } };

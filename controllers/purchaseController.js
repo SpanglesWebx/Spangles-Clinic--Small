@@ -140,6 +140,7 @@ export const createPurchase = async (req, res) => {
         // Also update master fields if they were missing or changed
         if (item.hsn) stock.hsnCode = item.hsn;
         if (item.category) stock.category = item.category;
+        if (item.unit) stock.unit = item.unit;
         if (item.unitsPerStrip !== undefined && item.unitsPerStrip !== null) {
           stock.unitsPerStrip = item.unitsPerStrip;
         }
@@ -235,6 +236,11 @@ export const updatePurchase = async (req, res) => {
         if (item.mrp           !== undefined) stock.batches[batchIndex].mrp           = item.mrp;
         if (item.gstPercent    !== undefined) stock.batches[batchIndex].gstPercent    = item.gstPercent;
         if (item.discount      !== undefined) stock.batches[batchIndex].discount      = item.discount;
+        
+        // Also sync master fields just in case
+        if (item.unit) stock.unit = item.unit;
+        if (item.unitsPerStrip !== undefined && item.unitsPerStrip !== null) stock.unitsPerStrip = item.unitsPerStrip;
+        
         await stock.save();
       }
     }
