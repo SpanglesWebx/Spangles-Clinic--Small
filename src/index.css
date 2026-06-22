@@ -1,0 +1,319 @@
+@import "tailwindcss";
+/* at top of your global css (e.g. index.css) */
+
+body {
+  font-family: "Poppins", sans-serif;
+}
+
+/* Hide global page scrollbars */
+html,
+body,
+.no-scrollbar {
+  -ms-overflow-style: none;
+  /* IE and Edge */
+  scrollbar-width: none;
+  /* Firefox */
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Sidebar scrollbar: hidden until scrolling */
+.sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #4b5563 transparent;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #4b5563;
+  border-radius: 4px;
+  visibility: hidden;
+}
+
+.sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+  visibility: visible;
+}
+
+
+
+/* Shared input & select UI style */
+.input-ui {
+  @apply border border-[#BCE3E8] rounded-md transition-colors duration-200 hover:border-[#0073E6];
+}
+
+
+
+.input {
+  width: 100%;
+  border: 1px solid #d6e4ff;
+  padding: 8px 12px;
+  border-radius: 2px;
+}
+
+html.dark .text-gray-900 {
+  color: #f1f5f9 !important;
+}
+
+/* ─── Inputs, Selects, Textareas ──────────────────────────── */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea {
+  background-color: #263346 !important;
+  color: #e2e8f0 !important;
+  border-color: #2d4a6e !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #4b6280 !important;
+}
+
+/* Read-only / disabled inputs */
+html.dark input[readonly],
+html.dark input:disabled {
+  background-color: #1a2a3a !important;
+  color: #64748b !important;
+}
+
+/* ─── Tables ─────────────────────────────────────────────── */
+html.dark table {
+  border-color: #2d3f60 !important;
+}
+
+html.dark thead,
+html.dark .bg-\[\#f0f6ff\].thead-equivalent {
+  background-color: #1a2540 !important;
+}
+
+html.dark thead th {
+  color: #93c5fd !important;
+  border-color: #2d3f60 !important;
+}
+
+html.dark tbody tr:hover,
+html.dark .hover\:bg-\[\#f9fbff\]:hover {
+  background-color: #1f2f45 !important;
+}
+
+html.dark td {
+  border-color: #2d3f60 !important;
+  color: #cbd5e1 !important;
+}
+
+/* ─── Dropdowns / Context menus ──────────────────────────── */
+html.dark .bg-white.shadow-md,
+html.dark .bg-white.shadow-lg,
+html.dark .bg-white.rounded-md,
+html.dark .bg-white.rounded-3xl,
+html.dark .bg-white.rounded-xl {
+  background-color: #1e2d42 !important;
+  border-color: #2d3f60 !important;
+}
+
+html.dark .hover\:bg-\[\#f0f6ff\]:hover {
+  background-color: #1a3050 !important;
+}
+
+/* ─── Buttons (neutral / outline) ───────────────────────── */
+html.dark button.border.border-gray-300,
+html.dark button.border.border-gray-200 {
+  background-color: #1e2d42 !important;
+  border-color: #374a65 !important;
+  color: #cbd5e1 !important;
+}
+
+html.dark button.border.border-gray-300:hover,
+html.dark button.border.border-gray-200:hover {
+  background-color: #253350 !important;
+}
+
+/* ─── Sort dropdowns / small menus ───────────────────────── */
+html.dark .border.border-gray-200.rounded-md.shadow-lg {
+  background-color: #1e2d42 !important;
+  border-color: #2d3f60 !important;
+}
+
+html.dark .text-gray-700.hover\:bg-\[\#f0f6ff\] {
+  color: #cbd5e1 !important;
+}
+
+/* ─── Status badges (preserve colors, just soften backgrounds) */
+html.dark .bg-green-100 {
+  background-color: #064e3b !important;
+}
+
+html.dark .text-green-700 {
+  color: #6ee7b7 !important;
+}
+
+html.dark .bg-red-100 {
+  background-color: #450a0a !important;
+}
+
+html.dark .text-red-700 {
+  color: #fca5a5 !important;
+}
+
+html.dark .bg-blue-100 {
+  background-color: #1e3a5f !important;
+}
+
+html.dark .text-blue-700 {
+  color: #93c5fd !important;
+}
+
+html.dark .bg-orange-100 {
+  background-color: #431407 !important;
+}
+
+html.dark .text-orange-700 {
+  color: #fb923c !important;
+}
+
+html.dark .bg-purple-100 {
+  background-color: #3b0764 !important;
+}
+
+html.dark .text-purple-700 {
+  color: #d8b4fe !important;
+}
+
+html.dark .bg-yellow-100 {
+  background-color: #422006 !important;
+}
+
+html.dark .text-yellow-700 {
+  color: #fde047 !important;
+}
+
+/* ─── Form section heading strips ───────────────────────── */
+html.dark .border-b.border-\[\#d6e4ff\] {
+  border-color: #2d3f60 !important;
+}
+
+/* ─── Scrollbar (dark) ───────────────────────────────────── */
+html.dark ::-webkit-scrollbar {
+  background-color: #111827;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background-color: #374151;
+  border-radius: 4px;
+}
+
+/* ─── Sidebar scrollbar ──────────────────────────────────── */
+.sidebar-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #4b5563 transparent;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #4b5563;
+  border-radius: 4px;
+  visibility: hidden;
+}
+
+.sidebar-scrollbar:hover::-webkit-scrollbar-thumb {
+  visibility: visible;
+}
+
+/* ─── Shared input-ui utility ────────────────────────────── */
+.input-ui {
+  @apply border border-[#BCE3E8] rounded-md transition-colors duration-200 hover:border-[#0073E6];
+}
+
+.input {
+  width: 100%;
+  border: 1px solid #d6e4ff;
+  padding: 8px 12px;
+  border-radius: 2px;
+}
+
+html.dark .input {
+  background-color: #263346;
+  border-color: #2d4a6e;
+  color: #e2e8f0;
+}
+
+/* ─── Shadow overrides in dark ───────────────────────────── */
+html.dark .shadow-sm,
+html.dark .shadow-md,
+html.dark .shadow-lg {
+  --tw-shadow-color: rgba(0, 0, 0, 0.5);
+}
+
+/* ─── Hide Number Input Arrows ───────────────────────────── */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  /* Firefox */
+}
+
+/* ─── Toast Animations ───────────────────────────────────── */
+@keyframes slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes shrink-width {
+  from {
+    width: 100%;
+  }
+
+  to {
+    width: 0%;
+  }
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-shrink-width {
+  animation: shrink-width linear forwards;
+}
+
+/* ─── Hide Date Picker Calendar Icon ─── */
+.hide-calendar-icon::-webkit-calendar-picker-indicator {
+  display: none;
+  -webkit-appearance: none;
+}
+
+/* ─── Login Form Animations ───────────────────────────────────── */
+@keyframes slide-in-horizontal {
+  from {
+    opacity: 0;
+    transform: translateX(15%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-slide-in-horizontal {
+  animation: slide-in-horizontal 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
