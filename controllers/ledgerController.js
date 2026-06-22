@@ -38,7 +38,7 @@ const buildDateFilter = (startDate, endDate, dateField = "createdAt") => {
 };
 
 // Map distinct models into a uniform Transaction format for the Ledger
-const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMethod = null) => {
+export const getAggregatedTransactions = async (startDate, endDate, restrictPaymentMethod = null) => {
   let transactions = [];
 
   // 1. Appointments (Income)
